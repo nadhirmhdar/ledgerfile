@@ -23,7 +23,8 @@ import {
 } from "@/app/request-actions";
 import { Badge } from "@/ui/badge";
 import { Button, LinkButton } from "@/ui/button";
-import { ctl, Disclosure, fieldLabel } from "@/ui/controls";
+import { ctl, fieldLabel } from "@/ui/controls";
+import { MoreActions, moreRowClass } from "@/ui/more-actions";
 import { Callout, EmptyState } from "@/ui/feedback";
 import { Card, PageHeader, Section, Stat, EngagementFacts } from "@/ui/layout";
 import { filterRequests, parseAreaFilter, parseSearch, parseStatus, requestMeta, requestResults, requestsHeading, rowControls, statusCounts, STATUS_PILL, type StatusFilter } from "@/ui/request-view";
@@ -85,9 +86,26 @@ export default async function RequestsPage({ params, searchParams }: { params: P
         meta={<EngagementFacts client={engagement.clientName} periodStart={engagement.periodStart} periodEnd={engagement.periodEnd} />}
         subtitle={heading.subtitle}
         actions={
-          <a href={`${base}/export`} className="inline-flex min-h-10 items-center justify-center rounded-md border border-border-input bg-surface px-4 text-sm font-medium whitespace-nowrap text-ink hover:bg-surface-muted">
-            Download as Excel
-          </a>
+          <MoreActions>
+            <a href={`${base}/export`} className={moreRowClass}>
+              Download as Excel
+            </a>
+            {open && (
+              <ActionForm action={addStandardRequestsAction} fields={{ engagementId: id }}>
+                <button className={moreRowClass}>Add the standard requests</button>
+                <p className="px-3 text-sm text-ink-muted">Adds general requests, and those for each audit area with a balance on the trial balance. Wording already on the list is skipped.</p>
+                <Callout variant="draft" title={`Standard wording: ${REQUEST_DEFAULTS_STATUS}`} className="mx-3 mt-2 mb-2">
+                  Read it before sending it to a client.
+                </Callout>
+              </ActionForm>
+            )}
+            {open && engagement.priorEngagementId && (
+              <ActionForm action={bringForwardRequestsAction} fields={{ engagementId: id }}>
+                <button className={moreRowClass}>Bring forward last year&apos;s requests</button>
+                <p className="px-3 pb-2 text-sm text-ink-muted">Copies each request from the prior-year engagement as open, dated today, with no due date. Ones already brought forward, or already on the list, are skipped.</p>
+              </ActionForm>
+            )}
+          </MoreActions>
         }
       />
       <EngagementNav id={id} current="requests" status={engagement.status} archived={engagement.archivedAt !== null} />
@@ -137,24 +155,6 @@ export default async function RequestsPage({ params, searchParams }: { params: P
                 </div>
               </ActionForm>
             </Card>
-
-            <Disclosure summary="Set up the list">
-              <div className="flex flex-wrap gap-x-10 gap-y-6">
-                <ActionForm action={addStandardRequestsAction} fields={{ engagementId: id }} className="max-w-md">
-                  <Button variant="secondary">Add the standard requests</Button>
-                  <p className="mt-2 text-sm text-ink-muted">Adds general requests, and those for each audit area with a balance on the trial balance. Wording already on the list is skipped.</p>
-                  <Callout variant="draft" title={`Standard wording: ${REQUEST_DEFAULTS_STATUS}`} className="mt-2">
-                    Read it before sending it to a client.
-                  </Callout>
-                </ActionForm>
-                {engagement.priorEngagementId && (
-                  <ActionForm action={bringForwardRequestsAction} fields={{ engagementId: id }} className="max-w-md">
-                    <Button variant="secondary">Bring forward last year&apos;s requests</Button>
-                    <p className="mt-2 text-sm text-ink-muted">Copies each request from the prior-year engagement as open, dated today, with no due date. Ones already brought forward, or already on the list, are skipped.</p>
-                  </ActionForm>
-                )}
-              </div>
-            </Disclosure>
           </>
         )}
 
@@ -162,7 +162,7 @@ export default async function RequestsPage({ params, searchParams }: { params: P
           <EmptyState
             title="No requests yet"
             description="This is the list of documents and information asked of the client, when each is due, and the received files that answer it."
-            action={open ? <p className="text-sm text-ink-muted">Add a request above, or open Set up the list to add the standard requests.</p> : undefined}
+            action={open ? <p className="text-sm text-ink-muted">Add a request above, or add the standard requests from More actions.</p> : undefined}
           />
         ) : (
           <Section title="Requests">

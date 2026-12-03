@@ -119,7 +119,7 @@ export default async function JournalTestingPage({ params, searchParams }: { par
         ) : (
           <>
             {open && (
-              <Disclosure summary={overview.listing ? "Replace the journal listing" : "Import the journal listing"} open={!overview.listing}>
+              <Disclosure summary={overview.listing ? "Replace the journal listing" : "Import the journal listing"} open={!overview.listing} primary={!overview.listing}>
                 <ImportShell limits={limits} engagementId={id}>
                   <div className="flex flex-wrap items-end gap-3">
                     <FileInput
@@ -128,7 +128,7 @@ export default async function JournalTestingPage({ params, searchParams }: { par
                       label="Journal listing file"
                       className="block max-w-full text-sm text-ink file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-md file:border file:border-border-input file:bg-surface file:px-4 file:text-sm file:font-medium file:text-ink hover:file:bg-surface-muted"
                     />
-                    <Button variant="primary">{overview.listing ? "Replace" : "Import"}</Button>
+                    <Button variant={overview.listing ? "secondary" : "primary"}>{overview.listing ? "Replace" : "Import"}</Button>
                   </div>
                   <p className="mt-3 text-sm text-ink-muted">
                     Excel (.xlsx) or CSV, up to 50,000 lines{limits.direct ? ` and ${limits.label}` : ""}. Needs columns for date, journal number, account code, and Debit and Credit (or one Amount). Description and Posted by are used when present. Dates are read day first

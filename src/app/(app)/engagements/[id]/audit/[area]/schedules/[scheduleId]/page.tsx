@@ -141,6 +141,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
         >
           {schedule.editable && (
             <ImportListing
+              primary={schedule.lines.length === 0}
               limits={importLimits()}
               scheduleId={schedule.id}
               balanceMinor={schedule.balanceMinor}

@@ -72,7 +72,7 @@ export default async function PapersPage({ params, searchParams }: { params: Pro
 
       <div className="mt-6 space-y-8">
         {open && (
-          <Disclosure summary="Upload a file" open={list.length === 0}>
+          <Disclosure summary="Upload a file" open={list.length === 0} primary>
             <UploadForm engagementId={id}>
               <div className="flex flex-wrap items-end gap-3">
                 <label className={fieldLabel}>

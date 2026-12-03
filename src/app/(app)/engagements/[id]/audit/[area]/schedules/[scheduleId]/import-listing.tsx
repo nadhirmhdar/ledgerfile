@@ -19,7 +19,7 @@ const radio = "flex items-start gap-2 text-sm text-ink";
  * Bring in a client's listing by pasting it or uploading a file. It is read and shown first, with what could not be read,
  * and only saved when the user confirms. The preview is kept here, so nothing is lost between the two steps.
  */
-export function ImportListing({ scheduleId, balanceMinor, existingLines, broughtForward, limits }: { scheduleId: string; balanceMinor: number | null; existingLines: (ExistingLine & { amountMinor: number; ticked: boolean })[]; broughtForward: boolean; limits?: { direct: boolean; label: string; viaStoreAbove: number } }) {
+export function ImportListing({ scheduleId, balanceMinor, existingLines, broughtForward, limits, primary = false }: { primary?: boolean; scheduleId: string; balanceMinor: number | null; existingLines: (ExistingLine & { amountMinor: number; ticked: boolean })[]; broughtForward: boolean; limits?: { direct: boolean; label: string; viaStoreAbove: number } }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [preview, setPreview] = useState<ListingPreview | null>(null);
@@ -63,7 +63,7 @@ export function ImportListing({ scheduleId, balanceMinor, existingLines, brought
   // Matched lines that are ticked and whose amount would change lose their ticks.
   const ticksToClear = match && preview ? match.matches.filter((m) => { const e = existingLines.find((x) => x.id === m.existingId); return !!e && e.ticked && e.amountMinor !== preview.lines[m.importedIndex].amountMinor; }).length : 0;
   return (
-    <Disclosure summary="Import a listing from the client" className="mt-3">
+    <Disclosure summary="Import a listing from the client" primary={primary} className="mt-3">
       <p className="text-sm text-ink-muted">
         Paste from Excel, or upload an .xlsx or .csv file. It needs a heading row with a description column (such as Description, Name or Supplier) and an amount column
         (such as Amount or Balance); a reference column is used if there is one. A schedule holds at most {MAX_SCHEDULE_LINES.toLocaleString("en-US")} lines.{limits?.direct ? ` Files up to ${limits.label}.` : ""}
@@ -119,7 +119,7 @@ export function ImportListing({ scheduleId, balanceMinor, existingLines, brought
                 <label className={radio}><input type="radio" name="mode" className="mt-1" checked={mode === "replace"} onChange={() => setMode("replace")} /> Replace them{existing > 0 ? ` (removes ${count(existing, "line")}, their tickmarks and last year's comparatives)` : ""}</label>
               </fieldset>
               {mode === "replace" && existing > 0 && <Callout variant="warning">Replacing removes the lines that are there now, with their tickmarks and comparatives. It cannot be undone.</Callout>}
-              <Button type="button" variant="primary" disabled={pending} onClick={save}>
+              <Button type="button" variant={mode === "replace" ? "secondary" : "primary"} disabled={pending} onClick={save}>
                 Import {count(preview.lines.length, "line")}
               </Button>
             </>

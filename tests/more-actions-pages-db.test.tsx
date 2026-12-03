@@ -55,10 +55,18 @@ export function controls(html: string): { buttons: string[]; links: string[]; su
   const pick = (re: RegExp) => [...html.matchAll(re)].map((m) => text(m[1])).filter(Boolean);
   return {
     buttons: pick(/<button\b[^>]*>([\s\S]*?)<\/button>/g),
-    links: pick(/<a\b[^>]*class="[^"]*rounded-md border[^"]*"[^>]*>([\s\S]*?)<\/a>/g),
+    links: pick(/<a\b[^>]*class="[^"]*rounded-md[^"]*"[^>]*>([\s\S]*?)<\/a>/g),
     summaries: pick(/<summary\b[^>]*>([\s\S]*?)<\/summary>/g),
   };
 }
+/** The controls drawn as the filled primary (see buttonClass), by their words: buttons, links and fold-out summaries. */
+export function primaries(html: string): string[] {
+  const text = (s: string) => s.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+  return [...html.matchAll(/<(button|a|summary)\b([^>]*)>([\s\S]*?)<\/\1>/g)].filter((m) => /class="[^"]*\bbg-accent\b[^"]*\btext-surface\b/.test(m[2])).map((m) => text(m[3]));
+}
+/** What is in the page header, where the page's actions sit. */
+const header = (html: string) => html.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? "";
+const DESTRUCTIVE = /^(Replace|Delete|Remove|Withdraw|Clear|Turn off|Unlock)\b/i;
 const all = (html: string) => {
   const c = controls(html);
   return [...c.buttons, ...c.links, ...c.summaries];
@@ -69,7 +77,7 @@ describe("the actions on the engagement pages, before and after D2", () => {
   let area = "";
   let scheduleId = "";
   const render = async (node: Promise<React.ReactNode>) => new Response((await prerender(await node)).prelude).text();
-  const params = (extra: Record<string, string> = {}) => ({ params: Promise.resolve({ id, ...extra }), searchParams: Promise.resolve({}) });
+  const params = () => ({ params: Promise.resolve({ id, area, scheduleId }), searchParams: Promise.resolve({}) });
 
   beforeAll(async () => {
     db = await openDatabase();
@@ -95,12 +103,13 @@ describe("the actions on the engagement pages, before and after D2", () => {
   });
 
   /** The labels each page offers today (main, before the change). The first three groups are page-level, the rest section-level. */
+  // The fold-out titled "Set up the list" on the requests page is gone: its two actions are now rows under More actions, which this list still requires.
   const BEFORE: Record<string, string[]> = {
     overview: ["Go to planning", "Team and settings"],
     area: ["Start a schedule", "Bring forward last year's schedules"],
     schedule: ["Download (Excel)", "Import a listing from the client", "Save", "Review this schedule", "Delete this schedule"],
     confirmations: ["Download (Excel)", "Add a confirmation", "Add", "Bring forward from last year"],
-    requests: ["Download as Excel", "Add request", "Set up the list", "Add the standard requests", "Bring forward last year's requests"],
+    requests: ["Download as Excel", "Add request", "Add the standard requests", "Bring forward last year's requests"],
     journals: ["Import the journal listing"],
     analytics: [],
     papers: ["Upload a file"],
@@ -112,8 +121,8 @@ describe("the actions on the engagement pages, before and after D2", () => {
   it("prints the controls of every page in scope (for the PR's before and after counts)", async () => {
     const pages: Record<string, () => Promise<string>> = {
       overview: () => render(OverviewPage(params())),
-      area: () => render(AreaPage(params({ area }))),
-      schedule: () => render(SchedulePage(params({ area, scheduleId }))),
+      area: () => render(AreaPage(params())),
+      schedule: () => render(SchedulePage(params())),
       confirmations: () => render(ConfirmationsPage(params())),
       requests: () => render(RequestsPage(params())),
       journals: () => render(JournalsPage(params())),
@@ -127,6 +136,10 @@ describe("the actions on the engagement pages, before and after D2", () => {
       const html = await draw();
       const have = all(html);
       for (const label of BEFORE[name]) expect(have, `${name}: ${label}`).toContain(label);
+      if (name === "confirmations" || name === "requests") expect(have, `${name}: its secondary actions sit under More actions`).toContain("More actions");
+      // One filled primary at the top of the page, and never a destructive one anywhere on it.
+      expect(primaries(header(html)).length, `${name}: the header has at most one primary`).toBeLessThanOrEqual(1);
+      for (const label of primaries(html)) expect(label, `${name}: a destructive action is never the primary`).not.toMatch(DESTRUCTIVE);
       if (process.env.PRINT_CONTROLS) appendFileSync(process.env.PRINT_CONTROLS, name + " " + JSON.stringify(controls(html)) + "\n");
     }
   }, 120_000);
