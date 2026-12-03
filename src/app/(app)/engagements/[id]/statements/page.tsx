@@ -303,16 +303,14 @@ export default async function StatementsPage({ params, searchParams }: { params:
           </p>
           <Disclosure summary="Presentation settings" className="mt-2">
           {canLock(session.role) && open && (
-            <Disclosure summary="Change the currency" className="mb-4">
-              <ActionForm action={setEngagementCurrencyAction} fields={{ engagementId: id }}>
-                <div className="flex flex-wrap items-end gap-3">
-                  <Field label="Currency" hint="Three letters, such as AED. Blank for none." className="w-48">
-                    <Input name="currency" defaultValue={engagement.currency ?? ""} maxLength={3} />
-                  </Field>
-                  <Button variant="secondary">Save the currency</Button>
-                </div>
-              </ActionForm>
-            </Disclosure>
+            <ActionForm action={setEngagementCurrencyAction} fields={{ engagementId: id }} className="mb-4">
+              <div className="flex flex-wrap items-end gap-3">
+                <Field label="Currency" hint="Three letters, such as AED. Blank for none." className="w-48">
+                  <Input name="currency" defaultValue={engagement.currency ?? ""} maxLength={3} />
+                </Field>
+                <Button variant="secondary">Save the currency</Button>
+              </div>
+            </ActionForm>
           )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="text-sm font-medium">Figures</p>

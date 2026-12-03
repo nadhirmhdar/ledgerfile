@@ -87,7 +87,7 @@ describe("the actions on the trial balance, lead sheets, statements and review p
   const BEFORE: Record<string, string[]> = {
     trialBalance: ["Accept all 5 suggestions", "Suggest again", "Search", "Accept 1000 Bank - current account", "Replace the trial balance", "Preview the replacement", "Open the lead sheets"],
     leadSheets: ["Download as Excel"],
-    statements: ["Download as PDF", "Download as Word", "Change the currency", "Save the currency", "Edit", "Statement of financial position", "Statement of changes in equity", "Statement of cash flows"],
+    statements: ["Download as PDF", "Download as Word", "Save the currency", "Edit", "Statement of financial position", "Statement of changes in equity", "Statement of cash flows"],
     review: ["Sign as prepared", "Raise a review point", "Raise point"],
   };
   /** Words that must stay on the page, though the control that carries them is a chip (a link drawn as a pill), not a button. */
@@ -135,7 +135,7 @@ describe("the actions on the trial balance, lead sheets, statements and review p
     expect(html.slice(html.lastIndexOf("<details", at), at)).not.toMatch(/\sopen/);
     expect(fold).toContain("Whole units");
     expect(fold).toContain("Exact");
-    expect(fold).toContain("Change the currency");
+    expect(fold).toContain("Save the currency"); // the currency form is directly inside, not a second fold
     // Every note is a closed fold, and its editor is only a button inside it until it is pressed.
     for (const m of html.matchAll(/<details[^>]*id="note-\d+"[^>]*>/g)) expect(m[0], "a note starts closed").not.toMatch(/\sopen/);
   }, 120_000);

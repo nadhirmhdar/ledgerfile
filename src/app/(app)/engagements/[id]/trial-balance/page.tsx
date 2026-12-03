@@ -74,6 +74,14 @@ export default async function TrialBalancePage({ params, searchParams }: { param
   const highPending = accounts.filter((a) => a.source === "assistant" && !a.approved && (a.confidence ?? 0) >= HIGH).length;
   const counts = countMappings(accounts);
   const controls = mappingControls({ locked, accounts: accounts.length, toCheck: counts.toCheck });
+  // The bulk accept of the assistant's high-confidence suggestions: beside the page's primary button (one place only), never filled.
+  const highAccept =
+    !locked && highPending > 0 ? (
+      <form action={acceptHighConfidenceAction}>
+        <input type="hidden" name="engagementId" value={id} />
+        <Button variant="secondary">{highPending === 1 ? "Accept 1 high-confidence suggestion" : `Accept all ${highPending} high-confidence suggestions`}</Button>
+      </form>
+    ) : null;
   const total = accounts.reduce((s, a) => s + a.closingMinor, 0);
   const view = viewMappings(accounts, { show, q });
   // The tie-out is the lead sheets' own calculation, on adjusted balances, as the lead sheets page does it.
@@ -193,9 +201,12 @@ export default async function TrialBalancePage({ params, searchParams }: { param
 
             {!locked && counts.toMap > 0 ? (
               <Card raised title={`Map ${count(counts.toMap, "account")}`} description="Each account needs a lead sheet group before the lead sheets and statements are right.">
-                <LinkButton href={here("unmapped", "")} variant="primary">
-                  Show the accounts to map
-                </LinkButton>
+                <div className="flex flex-wrap items-start gap-3">
+                  <LinkButton href={here("unmapped", "")} variant="primary">
+                    Show the accounts to map
+                  </LinkButton>
+                  {highAccept}
+                </div>
               </Card>
             ) : (
               controls.accept && (
@@ -208,6 +219,7 @@ export default async function TrialBalancePage({ params, searchParams }: { param
                     <input type="hidden" name="engagementId" value={id} />
                     <Button variant="primary">{counts.toCheck === 1 ? "Accept 1 suggestion" : `Accept all ${counts.toCheck} suggestions`}</Button>
                   </form>
+                  {highAccept && <div className="mt-3">{highAccept}</div>}
                 </Card>
               )
             )}
@@ -219,12 +231,8 @@ export default async function TrialBalancePage({ params, searchParams }: { param
                   <ActionForm action={suggestAgainAction} fields={{ engagementId: id }}>
                     <Button variant="secondary">Suggest again</Button>
                   </ActionForm>
-                  {highPending > 0 && (
-                    <form action={acceptHighConfidenceAction}>
-                      <input type="hidden" name="engagementId" value={id} />
-                      <Button variant={counts.toMap === 0 && !controls.accept ? "primary" : "secondary"}>{highPending === 1 ? "Accept 1 high-confidence suggestion" : `Accept all ${highPending} high-confidence suggestions`}</Button>
-                    </form>
-                  )}
+                  {/* With neither card above, the bulk accept sits here so it is always on the page once. */}
+                  {counts.toMap === 0 && !controls.accept && highAccept}
                 </div>
               </Disclosure>
             )}
