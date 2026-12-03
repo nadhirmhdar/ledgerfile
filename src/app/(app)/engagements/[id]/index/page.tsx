@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpHint } from "@/ui/help-hint";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
@@ -10,7 +11,7 @@ import { ExportChooser } from "@/ui/export-chooser";
 import * as repo from "@/server/repo";
 import { isIndexFilter, KIND_LABEL, notApplicableNote, STATUS_LABEL, type IndexEntry, type IndexFilter, type Status } from "@/domain/wp-index";
 import { Badge, StatusBadge } from "@/ui/badge";
-import { buttonClass, Button } from "@/ui/button";
+import { buttonClass, Button, LinkButton } from "@/ui/button";
 import { ctl, fieldLabel } from "@/ui/controls";
 import { Callout, EmptyState } from "@/ui/feedback";
 import { chipCounts, indexResults, indexSentence, parseIndexSearch, sectionOpen, sectionSummary, viewIndex } from "@/ui/index-view";
@@ -112,6 +113,11 @@ export default async function IndexPage({ params, searchParams }: { params: Prom
       <PageHeader
         breadcrumb={[{ label: "All engagements", href: "/" }]}
         title="Working paper index"
+        note={
+          <>
+            Every paper on the file, with who prepared it, who reviewed it and where it stands. <HelpHint term="working-paper-index" />
+          </>
+        }
         meta={<EngagementFacts client={engagement.clientName} periodStart={engagement.periodStart} periodEnd={engagement.periodEnd} />}
         subtitle={indexSentence(o)}
         actions={
@@ -162,7 +168,15 @@ export default async function IndexPage({ params, searchParams }: { params: Prom
         </section>
 
         {o.total === 0 ? (
-          <EmptyState title="No papers yet" description="There are no papers on this file yet. They appear here as the work is recorded." />
+          <EmptyState
+            title="No papers yet"
+            description="The index lists every paper on the file. Papers appear here as the team records work: sign off a lead sheet, finish a procedure, or upload a working paper."
+            action={
+              <LinkButton href={`/engagements/${id}/papers`} variant="secondary">
+                Go to working papers
+              </LinkButton>
+            }
+          />
         ) : (
           <section>
             <div className="flex flex-wrap items-end justify-between gap-3">

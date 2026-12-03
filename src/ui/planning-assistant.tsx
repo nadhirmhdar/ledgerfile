@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { HelpHint } from "@/ui/help-hint";
 import { BENCHMARKS } from "@/domain/audit";
+import { GROUP_BY_CODE } from "@/domain/groups";
 import { formatAmount } from "@/domain/money";
 import type { Derivation } from "@/domain/planning";
 import { Badge } from "@/ui/badge";
@@ -11,7 +13,7 @@ import { NOT_SAVED, PLANNING_DRAFT, PLANNING_DRAFT_TITLE, VERDICT_LABEL } from "
 export function PlanningAssistant({ derivation: d, engagementId, customised, settingsHref, questionnaireHref }: { derivation: Derivation; engagementId: string; customised: boolean; settingsHref: string | null; questionnaireHref: string }) {
   const lead = (code: string) => (
     <Link key={code} href={`/engagements/${engagementId}/lead-sheets#ls-${code}`} className="text-accent underline-offset-2 hover:underline">
-      {code}
+      {GROUP_BY_CODE.get(code)?.name ?? code}
     </Link>
   );
   const significant = d.significant.filter((s) => s.verdict === "significant");
@@ -125,7 +127,9 @@ export function PlanningAssistant({ derivation: d, engagementId, customised, set
 
           {d.suggested && (
             <div>
-              <h3 className="font-semibold">Significant areas</h3>
+              <h3 className="font-semibold">
+                Significant areas <HelpHint term="significant-risk" />
+              </h3>
               <p className="text-sm text-ink-muted">
                 {NOT_SAVED} Source: performance materiality and the clearly trivial figure above. A person confirms each area. {significant.length} suggested significant, {notSignificant.length} suggested not significant, the rest a judgement.
               </p>

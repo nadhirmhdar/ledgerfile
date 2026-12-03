@@ -2,6 +2,7 @@ import Link from "next/link";
 import { dueWords, groupTotal, LINE_KIND_LABEL, type LineKind, type WorkGroup } from "@/domain/my-work";
 import { Badge } from "./badge";
 import { LinkButton } from "./button";
+import { myWorkEmpty } from "./empty-states";
 import { EmptyState } from "./feedback";
 import { ListRow, ListRows } from "./layout";
 import { count } from "./text";
@@ -18,10 +19,11 @@ export const myWorkSubtitle = (groups: WorkGroup[]): string =>
  */
 export function MyWorkBody({ groups, mayAssign }: { groups: WorkGroup[]; mayAssign: boolean }) {
   if (groups.length === 0) {
+    const empty = myWorkEmpty({ mayAssign });
     return (
       <EmptyState
-        title="Nothing waits for you"
-        description="Engagements you are assigned to will show their open work here."
+        title={empty.title}
+        description={empty.description}
         action={
           mayAssign ? (
             <LinkButton href="/" variant="secondary">

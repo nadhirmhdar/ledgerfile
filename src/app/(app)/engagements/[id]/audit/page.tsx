@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpHint } from "@/ui/help-hint";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
@@ -164,7 +165,19 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
               open={open}
             />
 
-            <Section title="Materiality" id="materiality">
+            <Section
+              title={
+                <>
+                  Materiality <HelpHint term="materiality" />
+                </>
+              }
+              description={
+                <>
+                  Performance materiality <HelpHint term="performance-materiality" /> is set below overall materiality. The clearly trivial threshold <HelpHint term="clearly-trivial" /> is the amount below which a difference is not tracked.
+                </>
+              }
+              id="materiality"
+            >
               {m ? (
                 <div className="space-y-3">
                   <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -241,9 +254,17 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
             </Section>
 
             <Section
-              title="Risk assessment and programmes"
+              title={
+                <>
+                  Risk assessment and programmes <HelpHint term="risk-of-material-misstatement" />
+                </>
+              }
               id="areas"
-              description="Rating an area's assertions loads its programme; ratings of moderate or above add procedures. Procedures with work recorded are never removed."
+              description={
+                <>
+                  Rating an area&apos;s assertions <HelpHint term="assertion" /> loads its programme; ratings of moderate or above add procedures <HelpHint term="procedure" />. Procedures with work recorded are never removed.
+                </>
+              }
             >
               <ul className="divide-y divide-border rounded-lg border border-border bg-surface shadow-card">
                 {overview.areas.map((area) => {

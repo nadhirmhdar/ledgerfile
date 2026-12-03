@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpHint } from "@/ui/help-hint";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
@@ -130,7 +131,18 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
           )}
         </Section>
 
-        <Section title="Lines">
+        <Section
+          title={
+            <>
+              Lines <HelpHint term="test-schedule" />
+            </>
+          }
+          description={
+            <>
+              The items tested. Mark each with a tickmark <HelpHint term="tickmark" /> and attach evidence.
+            </>
+          }
+        >
           {schedule.editable && (
             <ImportListing
               limits={importLimits()}
@@ -219,7 +231,13 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
         </Section>
 
         {(signOff.review || signOff.delete || signOff.workedOnIt) && (
-          <Section title="Sign-off">
+          <Section
+            title={
+              <>
+                Sign-off <HelpHint term="sign-off" />
+              </>
+            }
+          >
             {signOff.review && (
               <ActionForm action={reviewScheduleAction} fields={{ scheduleId: schedule.id, withdraw: schedule.reviewed ? "true" : "false" }}>
                 <Button variant={signOff.review === "review" ? "primary" : "secondary"}>{signOff.review === "withdraw" ? "Withdraw review" : "Review this schedule"}</Button>

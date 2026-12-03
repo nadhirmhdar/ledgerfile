@@ -1,5 +1,6 @@
 "use client";
 
+import { noLines } from "@/ui/empty-states";
 import { Fragment, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { parseAmount, formatAmount } from "@/domain/money";
@@ -269,7 +270,7 @@ export function LinesTable({
           {rows.length === 0 && (
             <TRow>
               <TCell colSpan={6} className="text-ink-muted">
-                No lines yet. Import a listing above or add a line.
+                {noLines({ editable })}
               </TCell>
             </TRow>
           )}
