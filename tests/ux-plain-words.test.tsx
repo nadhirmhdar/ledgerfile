@@ -211,7 +211,7 @@ describe("empty states that teach", () => {
   it("My work: a preparer is told who assigns the team; a partner is pointed to the engagements", () => {
     expect(myWorkEmpty({ mayAssign: false }).description).toContain("A partner assigns the team on each engagement.");
     expect(myWorkEmpty({ mayAssign: false }).description).not.toContain("Assign the team");
-    expect(myWorkEmpty({ mayAssign: true }).description).toContain("Assign the team on each engagement's overview");
+    expect(myWorkEmpty({ mayAssign: true }).description).toContain("Assign the team on each engagement's Team and settings page");
     expect(myWorkEmpty({ mayAssign: true }).title).toBe(myWorkEmpty({ mayAssign: false }).title);
   });
 

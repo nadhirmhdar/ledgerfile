@@ -54,7 +54,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
           </nav>
         )}
         {engagements.length === 0 && all.length > 0 ? (
-          <EmptyState title="Nothing is assigned to you" description="Engagements you are assigned to as preparer, reviewer or partner appear here. A partner assigns the team on each engagement's overview." />
+          <EmptyState title="Nothing is assigned to you" description="Engagements you are assigned to as preparer, reviewer or partner appear here. A partner assigns the team on each engagement's Team and settings page." />
         ) : engagements.length === 0 ? (
           <EmptyState
             title={empty.title}

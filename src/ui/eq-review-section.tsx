@@ -2,7 +2,7 @@ import { ActionForm } from "@/app/action-form";
 import { HelpHint } from "@/ui/help-hint";
 import { withdrawEqReviewAction } from "@/app/eq-review-actions";
 import { EqSettingForm, EqSignForm } from "@/app/eq-review-forms";
-import { eqSummary, type EqReview } from "@/domain/eq-review";
+import { eqSummary, eqWord, type EqReview } from "@/domain/eq-review";
 import type { Role } from "@/domain/signoff";
 import { Badge } from "./badge";
 import { Button } from "./button";
@@ -37,7 +37,7 @@ export function EqReviewSection({
       id="quality-review" description="An optional second reviewer who is not on the engagement team. When it is on, the file cannot be locked until they sign.">
       <div className="space-y-3">
         <p className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge tone={!review.required ? "neutral" : review.signed && !review.reviewerOnTeam ? "success" : "warning"}>{!review.required ? "Off" : review.signed && !review.reviewerOnTeam ? "Signed" : "Waiting"}</Badge>
+          <Badge tone={!review.required ? "neutral" : review.signed && !review.reviewerOnTeam ? "success" : "warning"}>{eqWord(review)}</Badge>
           <span>{eqSummary(review)}</span>
         </p>
         {review.required && review.reviewerOnTeam && <p className="text-sm text-danger-strong">{review.reviewer?.name} is now on the engagement team, so cannot be its EQ reviewer. Choose another person.</p>}

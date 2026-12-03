@@ -11,6 +11,7 @@ import type { StageKey } from "./engagement-home";
  */
 export const STAGE_OF_TAB: Record<EngagementTab, StageKey | null> = {
   home: null,
+  team: "setup",
   tb: "setup",
   leadsheets: "setup",
   journals: "setup",

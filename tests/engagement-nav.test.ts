@@ -10,7 +10,7 @@ describe("the groups", () => {
   });
   it("keeps the other groups as they were", () => {
     expect(labels("overview")).toEqual(["Home"]);
-    expect(labels("setup")).toEqual(["Trial balance and mapping", "Lead sheets", "Journal entries"]);
+    expect(labels("setup")).toEqual(["Team and settings", "Trial balance and mapping", "Lead sheets", "Journal entries"]);
     expect(labels("file")).toEqual(["Working papers", "Index", "Financial statements"]);
   });
   it("has a unique key and path for every item", () => {
@@ -21,6 +21,15 @@ describe("the groups", () => {
   it("builds an address from the engagement id", () => {
     expect(sectionHref("abc", "/audit/letters")).toBe("/engagements/abc/audit/letters");
     expect(sectionHref("abc", "")).toBe("/engagements/abc");
+  });
+});
+
+describe("Team and settings", () => {
+  it("is the first item under Set up, at /team", () => {
+    const setup = NAV_GROUPS.find((g) => g.id === "setup")!;
+    expect(setup.items[0]).toMatchObject({ key: "team", label: "Team and settings", path: "/team" });
+    expect(tabForPath("/team")).toBe("team");
+    expect(groupOfTab("team")).toBe("setup");
   });
 });
 

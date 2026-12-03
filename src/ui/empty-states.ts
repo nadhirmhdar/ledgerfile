@@ -30,7 +30,7 @@ export function myWorkEmpty(o: { mayAssign: boolean }): { title: string; descrip
   return {
     title: "Nothing waits for you yet",
     description: o.mayAssign
-      ? "You are not on a team with open work yet. Assign the team on each engagement's overview, and the work shows here."
+      ? "You are not on a team with open work yet. Assign the team on each engagement's Team and settings page, and the work shows here."
       : "You are not on a team with open work yet. A partner assigns the team on each engagement.",
   };
 }

@@ -29,6 +29,9 @@ export function eqSummary(r: EqReview): string {
   return `Engagement quality review: on, ${who}, ${r.signed ? `signed ${r.signed.at}` : "not yet signed"}`;
 }
 
+/** The one word for the review's state: Off, Waiting, or Signed. A signed review whose reviewer has since joined the team is Waiting. */
+export const eqWord = (r: EqReview): "Off" | "Waiting" | "Signed" => (!r.required ? "Off" : r.signed && !r.reviewerOnTeam ? "Signed" : "Waiting");
+
 /** The lock blocker, worded like the other error checks, or null (always null while off). */
 export function eqBlocker(r: EqReview): string | null {
   if (!r.required) return null;

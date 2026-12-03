@@ -205,6 +205,7 @@ describe("My work", () => {
     expect(await eqLine(eqr, id)).toBeUndefined();
     await set(partner, id, true, eqr.userId);
     expect((await eqLine(eqr, id))?.label).toBe("Quality review");
+    expect((await eqLine(eqr, id))?.href).toBe(`/engagements/${id}/team#quality-review`);
     expect(await eqLine(eqr2, id)).toBeUndefined();
     await signSheets(id);
     await sign(eqr, id);

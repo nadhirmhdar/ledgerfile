@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ConcludeIndependenceForm, ConfirmIndependenceForm } from "@/app/independence-forms";
 import { CONCLUSION_LABEL, confirmationKey, STAGE_LABEL, STAGES, statusWords, type Independence, type Stage } from "@/domain/independence";
 import { Section } from "./layout";
@@ -14,7 +15,7 @@ export function IndependenceSection({ engagementId, data, userId, open }: { enga
     <Section title="Independence" id="independence" description="Each person on the team confirms for themselves at planning and again at completion, and the engagement partner concludes. Nothing carries to a later year.">
       <div className="space-y-4">
         {data.members.length === 0 ? (
-          <p className="text-sm text-ink-muted">Assign the team above: the people on it confirm here.</p>
+          <p className="text-sm text-ink-muted">Assign the team on{" "}<Link href={`/engagements/${engagementId}/team`} className="font-medium text-accent underline underline-offset-2">Team and settings</Link>: the people on it confirm here.</p>
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border bg-surface shadow-card">
             {data.members.map((m) => (
