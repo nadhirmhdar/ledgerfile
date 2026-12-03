@@ -63,7 +63,7 @@ describe("the page-to-stage table", () => {
   });
   it("puts the pages in the stages the brief names", () => {
     const at = (p: string) => stageForPath(p);
-    expect([at("/trial-balance"), at("/lead-sheets"), at("/journals")]).toEqual(["setup", "setup", "setup"]);
+    expect([at("/team"), at("/trial-balance"), at("/lead-sheets"), at("/journals")]).toEqual(["setup", "setup", "setup", "setup"]);
     expect([at("/audit"), at("/audit/questionnaire")]).toEqual(["plan", "plan"]);
     expect([at("/audit/C5"), at("/audit/C5/schedules/abc"), at("/audit/confirmations"), at("/audit/journals"), at("/audit/analytics"), at("/requests"), at("/papers")]).toEqual(Array(7).fill("fieldwork"));
     expect(at("/review")).toBe("review");

@@ -4,20 +4,19 @@ import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
 import { getHomeInput } from "@/server/home-input";
-import { getEngagementTeam, listAssignable } from "@/server/engagement-team";
+import { getEngagementTeam } from "@/server/engagement-team";
 import { listAreaAssignments } from "@/server/area-assignments";
 import { getIndependence } from "@/server/independence";
 import { getEqReview } from "@/server/eq-review";
-import { EqReviewSection } from "@/ui/eq-review-section";
 import { IndependenceSection } from "@/ui/independence-section";
 import { todayIso } from "@/domain/client-requests";
-import { canLock } from "@/domain/signoff";
 import { Badge, StatusBadge } from "@/ui/badge";
 import { LinkButton } from "@/ui/button";
 import { buildHomeModel, paths, seeAllLabel } from "@/ui/engagement-home";
 import { Callout, EmptyState, StepList } from "@/ui/feedback";
 import { Card, Fact, PageHeader, Section, Stat } from "@/ui/layout";
-import { TeamPanel } from "@/ui/team-panel";
+import { TeamSummaryCard } from "@/ui/team-summary-card";
+import { teamSummary } from "@/ui/team-summary";
 import { ToDoRows } from "@/ui/todo-rows";
 import { count } from "@/ui/text";
 import { EngagementNav } from "./nav";
@@ -37,14 +36,13 @@ export default async function EngagementHome({ params }: { params: Promise<{ id:
     return {
       ...home,
       team,
-      people: await listAssignable(tx),
       areaAssignments: [...(await listAreaAssignments(tx, id)).values()],
       independence: await getIndependence(tx, id),
       eq: await getEqReview(tx, id),
     };
   });
   if (!data) notFound();
-  const { input, engagement, audit, team, people, areaAssignments, independence, eq } = data;
+  const { input, engagement, audit, team, areaAssignments, independence, eq } = data;
 
   const model = buildHomeModel(input);
   const p = paths(id);
@@ -120,17 +118,7 @@ export default async function EngagementHome({ params }: { params: Promise<{ id:
           <StepList steps={model.stages.map((s) => ({ ...s }))} />
         </Section>
 
-        <TeamPanel engagementId={id} team={team} people={people} canAssign={canLock(session.role) && engagement.status === "open"} today={todayIso()} areaAssignments={areaAssignments} />
-
-        <EqReviewSection
-          engagementId={id}
-          review={eq}
-          userId={session.userId}
-          canSet={canLock(session.role) && engagement.status === "open"}
-          open={engagement.status === "open"}
-          people={people}
-          teamIds={[team.preparer?.id, team.reviewer?.id, team.partner?.id, ...areaAssignments.flatMap((a) => [a.preparer?.id, a.reviewer?.id])].filter((x): x is string => !!x)}
-        />
+        <TeamSummaryCard engagementId={id} summary={teamSummary({ team, areaCount: areaAssignments.length, eq, userId: session.userId, open: engagement.status === "open", today: todayIso() })} />
 
         <IndependenceSection engagementId={id} data={independence} userId={session.userId} open={engagement.status === "open"} />
 

@@ -2,8 +2,6 @@ import Link from "next/link";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
 import { getBranding } from "@/server/branding";
-import { loadFirmDefaults } from "@/server/statement-defaults";
-import { StatementDefaultsSection } from "@/ui/statement-defaults-section";
 import { getRetentionYears } from "@/server/retention";
 import { setRetentionAction } from "@/app/retention-actions";
 import { canLock } from "@/domain/signoff";
@@ -20,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function FirmPage() {
   const session = await getSession();
-  const { view, defaults, retentionYears } = await withFirm(await getDb(), session.firmId, async (tx) => ({ view: await getBranding(tx), defaults: await loadFirmDefaults(tx), retentionYears: await getRetentionYears(tx) }));
+  const { view, retentionYears } = await withFirm(await getDb(), session.firmId, async (tx) => ({ view: await getBranding(tx), retentionYears: await getRetentionYears(tx) }));
   if (!view) notFound();
   const admin = session.role === "admin";
 
@@ -78,7 +76,13 @@ export default async function FirmPage() {
             </p>
           )}
         </Card>
-        <StatementDefaultsSection defaults={defaults} mayEdit={canLock(session.role)} />
+        <Callout variant="info" title="Statement defaults">
+          The wording and choices new engagements start from are on the{" "}
+          <Link href="/firm/statement-defaults" className="font-medium underline">
+            Statement defaults page
+          </Link>
+          .
+        </Callout>
         {!admin && <Callout variant="info">Only an administrator can change the firm&apos;s details. What is saved is shown below.</Callout>}
 
         <Card title="Details" description="Printed under the firm's name on the engagement letter, and in the signature of the auditor's report.">

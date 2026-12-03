@@ -93,7 +93,7 @@ describe("the My work page body", () => {
   it("shows the empty state in words, with a link to assign people for a partner", () => {
     const partner = renderToStaticMarkup(<MyWorkBody groups={[]} mayAssign />);
     expect(partner).toContain("Nothing waits for you yet");
-    expect(partner).toContain("Assign the team on each engagement&#x27;s overview, and the work shows here.");
+    expect(partner).toContain("Assign the team on each engagement&#x27;s Team and settings page, and the work shows here.");
     expect(partner).toContain('href="/"');
     expect(partner).toContain("assign people");
     const preparer = renderToStaticMarkup(<MyWorkBody groups={[]} mayAssign={false} />);

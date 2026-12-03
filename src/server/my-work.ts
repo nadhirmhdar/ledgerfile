@@ -189,7 +189,7 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
     }
 
     // The engagement quality review, for the named reviewer while it is on and unsigned (they need not be on the team).
-    if (e.eqWaitingId === s.userId) add({ slug: "eq", kind: "review", label: "Quality review", count: 1, href: `${base}#quality-review` });
+    if (e.eqWaitingId === s.userId) add({ slug: "eq", kind: "review", label: "Quality review", count: 1, href: `${base}/team#quality-review` });
 
     // (d) Report due: only for an engagement the person is on.
     const on = asPreparer || asReviewer || asPartner;

@@ -158,6 +158,8 @@ describe("My work", () => {
   it("shows one line until the person has confirmed both stages, for each team member including area people, and never for others", async () => {
     const id = await engagement();
     for (const who of [prep, rev, partner, areaPrep]) expect((await lineOf(who, id))?.label).toBe("Independence not confirmed");
+    // Independence stays on the overview; only the quality review moved to Team and settings.
+    expect((await lineOf(prep, id))?.href).toBe(`/engagements/${id}#independence`);
     expect(await lineOf(bystander, id)).toBeUndefined();
     await confirm(prep, id, "planning");
     expect(await lineOf(prep, id)).toBeDefined();

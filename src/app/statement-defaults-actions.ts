@@ -26,6 +26,7 @@ export async function saveFirmDefaultsAction(_prev: FormState, form: FormData): 
   return run(async () => {
     const r = await withFirm(await getDb(), session.firmId, (tx) => saveFirmDefaults(tx, session, { currency: field(form, "currency"), unit: field(form, "unit"), notes }));
     revalidatePath("/firm");
+    revalidatePath("/firm/statement-defaults");
     return r.changed.length === 0 ? "No change: these are the defaults already saved." : `Saved: ${r.changed.join(", ")}. New engagements use them; existing ones are unchanged.`;
   }, "The defaults were not saved.");
 }

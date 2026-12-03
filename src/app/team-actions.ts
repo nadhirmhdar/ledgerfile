@@ -25,7 +25,7 @@ export async function assignTeamAction(_prev: FormState, form: FormData): Promis
         reportDueOn: optional(form, "reportDueOn"),
       }),
     );
-    revalidatePath(`/engagements/${id}`);
+    revalidatePath(`/engagements/${id}`, "layout");
     revalidatePath("/");
     revalidatePath("/my-work");
     return { ok: true, message: result.changed.length === 0 ? "No change: this is the team already saved." : `Saved: ${result.changed.join(", ").toLowerCase()}.` };
@@ -45,7 +45,7 @@ export async function setAreaAssignmentAction(_prev: FormState, form: FormData):
     const result = await withFirm(await getDb(), session.firmId, (tx) =>
       setAreaAssignment(tx, session, id, { areaCode: field(form, "areaCode"), preparerId: optional(form, "preparerId"), reviewerId: optional(form, "reviewerId") }),
     );
-    revalidatePath(`/engagements/${id}`);
+    revalidatePath(`/engagements/${id}`, "layout");
     revalidatePath(`/engagements/${id}/audit`);
     revalidatePath("/my-work");
     return { ok: true, message: result.changed ? "Saved: the area's team." : "No change: this is the area's team already saved." };

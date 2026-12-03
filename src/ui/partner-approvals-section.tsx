@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ActionForm } from "@/app/action-form";
 import { partnerApproveAction, partnerWithdrawAction } from "@/app/partner-approval-actions";
 import { APPROVAL_KINDS, APPROVAL_LABEL, approvalWords, ASSIGN_PARTNER_FIRST, isCurrent, LOCK_CHECK_LABEL, type Approvals } from "@/domain/partner-approvals";
@@ -54,7 +55,7 @@ export function PartnerApprovalsSection({
           );
         })}
       </ul>
-      {open && !partnerAssigned && <p className="mt-2 text-sm text-ink-muted">{ASSIGN_PARTNER_FIRST} The partner is set on the engagement&apos;s Team panel.</p>}
+      {open && !partnerAssigned && <p className="mt-2 text-sm text-ink-muted">{ASSIGN_PARTNER_FIRST} The partner is set on the engagement&apos;s{" "}<Link href={`/engagements/${engagementId}/team`} className="font-medium text-accent underline underline-offset-2">Team and settings</Link> page.</p>}
     </Section>
   );
 }
