@@ -10,7 +10,7 @@ import { GROUPS } from "../src/domain/groups";
 import { derivePlanning, type PlanningAccount } from "../src/domain/planning";
 import { clientsEmpty, homeEmpty, lastYearsFile, LAST_YEARS_FILE, myWorkEmpty, noLines, noSchedules } from "../src/ui/empty-states";
 import { HelpHint } from "../src/ui/help-hint";
-import { Card, Section } from "../src/ui/layout";
+import { Card, PageHeader, Section } from "../src/ui/layout";
 import { PlanningAssistant } from "../src/ui/planning-assistant";
 
 const sources = (dir: string): string[] =>
@@ -106,6 +106,20 @@ describe("where a hint sits", () => {
     const card = renderToStaticMarkup(<Card title="Lead sheets" hint={<HelpHint term="lead-sheet" />}>x</Card>);
     expect(card).toMatch(/<h2[^>]*>Lead sheets<\/h2>/);
     expect(card.indexOf("<details")).toBeGreaterThan(card.indexOf("</h2>"));
+  });
+
+  it("never puts a details element inside a paragraph: a description or note that holds a hint is a block", () => {
+    const insideParagraph = /<p[\s>](?:(?!<\/p>)[\s\S])*<details/;
+    const hint = <HelpHint term="tickmark" />;
+    const section = renderToStaticMarkup(<Section title="Lines" description={<>Mark each with a tickmark {hint} and attach evidence.</>}>x</Section>);
+    const card = renderToStaticMarkup(<Card title="Lead sheets" description={<>The accounts {hint}</>}>x</Card>);
+    const header = renderToStaticMarkup(<PageHeader title="Working paper index" note={<>Every paper on the file. {hint}</>} subtitle="3 papers" />);
+    for (const html of [section, card, header]) {
+      expect(html).toContain("<details");
+      expect(html).not.toMatch(insideParagraph);
+    }
+    // The hint's own text is blocks too, so the whole panel is valid where it is placed.
+    expect(renderToStaticMarkup(hint)).toContain("<div");
   });
 
   it("changes nothing for a section or card without a hint", () => {

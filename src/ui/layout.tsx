@@ -32,7 +32,7 @@ export function Card({
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
           <div>
             {title && (hint ? <div className="flex items-center"><h2 className="text-base font-semibold text-ink">{title}</h2>{hint}</div> : <h2 className="text-base font-semibold text-ink">{title}</h2>)}
-            {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+            {description && <div className="mt-1 text-sm text-ink-muted">{description}</div>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
@@ -123,7 +123,7 @@ export function PageHeader({
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {meta && <dl className="mt-4 flex flex-wrap items-end gap-x-10 gap-y-3 border-t border-accent-edge/60 pt-4 text-sm text-ink-muted [&>[aria-hidden=true]]:hidden">{meta}</dl>}
-      {note && <p className="mt-3 text-sm text-ink-muted">{note}</p>}
+      {note && <div className="mt-3 text-sm text-ink-muted">{note}</div>}
       {subtitle && <p className={`${meta || note ? "mt-3" : "mt-4"} text-base text-ink`}>{subtitle}</p>}
     </header>
   );
@@ -165,7 +165,7 @@ export function Section({
               {title}
             </h2>
           )}
-          {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+          {description && <div className="mt-1 text-sm text-ink-muted">{description}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
