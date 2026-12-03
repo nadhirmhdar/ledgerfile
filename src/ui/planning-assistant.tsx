@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { HelpHint } from "@/ui/help-hint";
-import { BENCHMARKS } from "@/domain/audit";
+import { AREA_BY_CODE, ASSERTIONS, BENCHMARKS } from "@/domain/audit";
 import { GROUP_BY_CODE } from "@/domain/groups";
 import { formatAmount } from "@/domain/money";
 import type { Derivation } from "@/domain/planning";
@@ -9,13 +10,23 @@ import { Callout } from "@/ui/feedback";
 import { Table, TCell, THead, TRow } from "@/ui/table";
 import { NOT_SAVED, PLANNING_DRAFT, PLANNING_DRAFT_TITLE, VERDICT_LABEL } from "@/ui/planning-view";
 
+/** An area as people read it: its reference and its name. */
+const areaName = (code: string) => `${code} ${AREA_BY_CODE.get(code)?.title ?? ""}`.trim();
+/** An assertion by its name, not its code. */
+const assertionName = (code: string) => ASSERTIONS.find((a) => a.code === code)?.label ?? code;
+
 /** The planning assistant panel on the audit planning page: what the trial balance says and what it suggests. Read-only: it saves nothing. */
 export function PlanningAssistant({ derivation: d, engagementId, customised, settingsHref, questionnaireHref }: { derivation: Derivation; engagementId: string; customised: boolean; settingsHref: string | null; questionnaireHref: string }) {
-  const lead = (code: string) => (
-    <Link key={code} href={`/engagements/${engagementId}/lead-sheets#ls-${code}`} className="text-accent underline-offset-2 hover:underline">
-      {GROUP_BY_CODE.get(code)?.name ?? code}
-    </Link>
-  );
+  // The names of lead sheets, as links, with a comma between them so that names of several words do not run together.
+  const leadLinks = (codes: string[]) =>
+    codes.map((code, i) => (
+      <Fragment key={code}>
+        {i > 0 && ", "}
+        <Link href={`/engagements/${engagementId}/lead-sheets#ls-${code}`} className="text-accent underline-offset-2 hover:underline">
+          {GROUP_BY_CODE.get(code)?.name ?? code}
+        </Link>
+      </Fragment>
+    ));
   const significant = d.significant.filter((s) => s.verdict === "significant");
   const notSignificant = d.significant.filter((s) => s.verdict === "not_significant");
   return (
@@ -61,7 +72,7 @@ export function PlanningAssistant({ derivation: d, engagementId, customised, set
                       <TCell numeric>{formatAmount(f.current)}</TCell>
                       <TCell numeric>{formatAmount(f.prior)}</TCell>
                       <TCell>
-                        <span className="flex flex-wrap gap-x-2 gap-y-1 text-sm">{f.leadSheets.map(lead)}</span>
+                        <span className="block min-w-72 text-sm">{leadLinks(f.leadSheets)}</span>
                       </TCell>
                     </TRow>
                   ))}
@@ -119,7 +130,7 @@ export function PlanningAssistant({ derivation: d, engagementId, customised, set
                   </div>
                   <p className="mt-1 text-sm text-ink-muted">{i.detail}</p>
                   {i.hit && <p className="mt-1 text-sm">Question: {i.question}</p>}
-                  {i.hit && i.leadSheets.length > 0 && <p className="mt-1 flex flex-wrap gap-x-2 text-sm">Lead sheets: {i.leadSheets.map(lead)}</p>}
+                  {i.hit && i.leadSheets.length > 0 && <p className="mt-1 text-sm">Lead sheets: {leadLinks(i.leadSheets)}</p>}
                 </li>
               ))}
             </ul>
@@ -127,9 +138,10 @@ export function PlanningAssistant({ derivation: d, engagementId, customised, set
 
           {d.suggested && (
             <div>
-              <h3 className="font-semibold">
-                Significant areas <HelpHint term="significant-risk" />
-              </h3>
+              <div className="flex items-center">
+                <h3 className="font-semibold">Significant areas</h3>
+                <HelpHint term="significant-risk" />
+              </div>
               <p className="text-sm text-ink-muted">
                 {NOT_SAVED} Source: performance materiality and the clearly trivial figure above. A person confirms each area. {significant.length} suggested significant, {notSignificant.length} suggested not significant, the rest a judgement.
               </p>
@@ -170,7 +182,7 @@ export function PlanningAssistant({ derivation: d, engagementId, customised, set
             <ul className="mt-2 space-y-1 text-sm">
               {d.presumedRisks.map((r) => (
                 <li key={r.areaCode}>
-                  <span className="font-medium">{r.areaCode}:</span> {r.text} <span className="text-ink-muted">Source: {r.source}</span>
+                  <span className="font-medium">{areaName(r.areaCode)}:</span> {r.text} <span className="text-ink-muted">Source: {r.source}</span>
                 </li>
               ))}
             </ul>
@@ -184,7 +196,7 @@ export function PlanningAssistant({ derivation: d, engagementId, customised, set
                 {d.areaSuggestions.map((a) => (
                   <li key={`${a.areaCode}:${a.assertion}`}>
                     <span className="font-medium">
-                      {a.areaCode}, {a.assertion}: {a.level}.
+                      {areaName(a.areaCode)}, {assertionName(a.assertion)}: {a.level}.
                     </span>{" "}
                     {a.reason}
                   </li>

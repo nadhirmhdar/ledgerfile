@@ -99,11 +99,7 @@ export default async function LeadSheetsPage({ params }: { params: Promise<{ id:
             )}
 
             <Section
-              title={
-                <>
-                  Summary <HelpHint term="lead-sheet" />
-                </>
-              }
+              title="Summary" hint={<HelpHint term="lead-sheet" />}
               description="Select a lead sheet to open its accounts.">
               <Table caption="Lead sheet totals">
                 <THead>

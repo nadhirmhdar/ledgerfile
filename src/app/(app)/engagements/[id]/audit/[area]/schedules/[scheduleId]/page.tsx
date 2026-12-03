@@ -132,11 +132,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
         </Section>
 
         <Section
-          title={
-            <>
-              Lines <HelpHint term="test-schedule" />
-            </>
-          }
+          title="Lines" hint={<HelpHint term="test-schedule" />}
           description={
             <>
               The items tested. Mark each with a tickmark <HelpHint term="tickmark" /> and attach evidence.
@@ -232,11 +228,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ id: s
 
         {(signOff.review || signOff.delete || signOff.workedOnIt) && (
           <Section
-            title={
-              <>
-                Sign-off <HelpHint term="sign-off" />
-              </>
-            }
+            title="Sign-off" hint={<HelpHint term="sign-off" />}
           >
             {signOff.review && (
               <ActionForm action={reviewScheduleAction} fields={{ scheduleId: schedule.id, withdraw: schedule.reviewed ? "true" : "false" }}>

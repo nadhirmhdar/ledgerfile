@@ -186,11 +186,7 @@ export default async function EngagementHome({ params }: { params: Promise<{ id:
 
         {!model.locked && model.toDo.length > 0 && (
           <Section
-            title={
-              <>
-                Still open before the file can be locked <HelpHint term="lock" />
-              </>
-            }
+            title="Still open before the file can be locked" hint={<HelpHint term="lock" />}
             description={count(model.toDoTotal, "thing") + " left."}
             actions={
               more && (

@@ -114,6 +114,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <PageHeader
         breadcrumb={[{ label: "All engagements", href: "/" }]}
         title="Review and sign-off"
+        note={
+          <>
+            When every lead sheet is signed, no review point is open and the statement checks pass, a partner can lock the file. <HelpHint term="lock" />
+          </>
+        }
         meta={<EngagementFacts client={engagement.clientName} periodStart={engagement.periodStart} periodEnd={engagement.periodEnd} />}
         subtitle={view.sentence}
       />
@@ -228,11 +233,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           </Card>
         ) : (
           <Section
-            title={
-              <>
-                Still open <HelpHint term="lock" />
-              </>
-            }
+            title="Still open"
             description="Each item links to where it is dealt with."
           >
             <ToDoRows items={overview.readiness.blockers.map((b) => explainBlocker(b, id))} />
@@ -240,11 +241,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         )}
 
         <Section
-          title={
-            <>
-              Lead sheet sign-off <HelpHint term="sign-off" />
-            </>
-          }
+          title="Lead sheet sign-off" hint={<HelpHint term="sign-off" />}
           description={`A sign-off is removed automatically if the lead sheet's figures change afterwards. ${
             overview.solePractitioner
               ? "You are the firm's only user, so you may review your own lead sheets; each self-review is recorded in the audit log."

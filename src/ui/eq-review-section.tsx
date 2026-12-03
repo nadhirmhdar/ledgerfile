@@ -33,11 +33,7 @@ export function EqReviewSection({
   const named = open && review.required && review.reviewer?.id === userId;
   return (
     <Section
-      title={
-        <>
-          Quality review <HelpHint term="engagement-quality-review" />
-        </>
-      }
+      title="Quality review" hint={<HelpHint term="engagement-quality-review" />}
       id="quality-review" description="An optional second reviewer who is not on the engagement team. When it is on, the file cannot be locked until they sign.">
       <div className="space-y-3">
         <p className="flex flex-wrap items-center gap-2 text-sm">

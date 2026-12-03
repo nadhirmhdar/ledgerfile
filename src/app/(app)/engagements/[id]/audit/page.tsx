@@ -166,14 +166,10 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
             />
 
             <Section
-              title={
-                <>
-                  Materiality <HelpHint term="materiality" />
-                </>
-              }
+              title="Materiality" hint={<HelpHint term="materiality" />}
               description={
                 <>
-                  Performance materiality <HelpHint term="performance-materiality" /> is set below overall materiality. The clearly trivial threshold <HelpHint term="clearly-trivial" /> is the amount below which a difference is not tracked.
+                  Also set here: performance materiality <HelpHint term="performance-materiality" /> and the clearly trivial threshold <HelpHint term="clearly-trivial" />.
                 </>
               }
               id="materiality"
@@ -254,11 +250,7 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
             </Section>
 
             <Section
-              title={
-                <>
-                  Risk assessment and programmes <HelpHint term="risk-of-material-misstatement" />
-                </>
-              }
+              title="Risk assessment and programmes" hint={<HelpHint term="risk-of-material-misstatement" />}
               id="areas"
               description={
                 <>

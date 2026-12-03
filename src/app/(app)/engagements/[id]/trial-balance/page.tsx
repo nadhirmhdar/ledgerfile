@@ -162,11 +162,7 @@ export default async function TrialBalancePage({ params, searchParams }: { param
         {accounts.length === 0 ? (
           controls.importFirst ? (
             <Card
-              title={
-                <>
-                  Import the trial balance <HelpHint term="trial-balance" />
-                </>
-              }
+              title="Import the trial balance" hint={<HelpHint term="trial-balance" />}
               description="Start here. The mapping, lead sheets and statements are all built from it.">
               <UploadForm engagementId={id} hasAccounts={false} limits={importLimits()} />
               {rememberedNote}
@@ -247,11 +243,7 @@ export default async function TrialBalancePage({ params, searchParams }: { param
             )}
 
             <Section
-              title={
-                <>
-                  Account mapping <HelpHint term="mapping" />
-                </>
-              }
+              title="Account mapping" hint={<HelpHint term="mapping" />}
               description={locked ? "This engagement is locked, so the mapping is read-only." : "Choose a group for each account. A change is saved as soon as you pick it."}>
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <nav aria-label="Filter accounts">
@@ -361,11 +353,7 @@ export default async function TrialBalancePage({ params, searchParams }: { param
             </Section>
 
             <Card
-              title={
-                <>
-                  Lead sheets <HelpHint term="lead-sheet" />
-                </>
-              }
+              title="Lead sheets" hint={<HelpHint term="lead-sheet" />}
               description="The accounts, grouped by lead sheet, with prior-year movement."
             >
               <p className="mb-3">{ties ? <Badge tone="success">Agrees to the trial balance</Badge> : <Badge tone="danger">Does not agree</Badge>}</p>

@@ -203,7 +203,7 @@ export default async function StatementsPage({ params, searchParams }: { params:
         meta={meta}
         note={
           <>
-            Each line links to its lead sheet. <HelpHint term="lead-sheet" />
+            A line that comes from a lead sheet links to it. <HelpHint term="lead-sheet" />
           </>
         }
         subtitle={checksSentence(pack.checks)}

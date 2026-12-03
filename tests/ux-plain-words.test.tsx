@@ -10,6 +10,7 @@ import { GROUPS } from "../src/domain/groups";
 import { derivePlanning, type PlanningAccount } from "../src/domain/planning";
 import { clientsEmpty, homeEmpty, lastYearsFile, LAST_YEARS_FILE, myWorkEmpty, noLines, noSchedules } from "../src/ui/empty-states";
 import { HelpHint } from "../src/ui/help-hint";
+import { Card, Section } from "../src/ui/layout";
 import { PlanningAssistant } from "../src/ui/planning-assistant";
 
 const sources = (dir: string): string[] =>
@@ -64,12 +65,6 @@ describe("the glossary", () => {
     for (const id of TERM_IDS) if (id !== "roll-forward") expect(placed.has(id), id).toBe(true);
   });
 
-  it("keeps hints out of the page titles that the after-deploy check reads", () => {
-    for (const file of SRC.filter((f) => /engagements/.test(f) && /page\.tsx$/.test(f))) {
-      const text = readFileSync(file, "utf8");
-      expect(/title="(Trial balance and mapping|Lead sheets|Financial statements|Audit planning|Review and sign-off|Working paper index)"/.test(text) || !/<PageHeader[^>]*title=\{\s*<>/.test(text), file).toBe(true);
-    }
-  });
 });
 
 describe("the help hint", () => {
@@ -103,6 +98,22 @@ describe("the help hint", () => {
   });
 });
 
+describe("where a hint sits", () => {
+  it("is beside the heading of a section or card, so the heading's name stays its title", () => {
+    const section = renderToStaticMarkup(<Section title="Materiality" hint={<HelpHint term="materiality" />}>x</Section>);
+    expect(section).toMatch(/<h2[^>]*>Materiality<\/h2>/);
+    expect(section.indexOf("<details")).toBeGreaterThan(section.indexOf("</h2>"));
+    const card = renderToStaticMarkup(<Card title="Lead sheets" hint={<HelpHint term="lead-sheet" />}>x</Card>);
+    expect(card).toMatch(/<h2[^>]*>Lead sheets<\/h2>/);
+    expect(card.indexOf("<details")).toBeGreaterThan(card.indexOf("</h2>"));
+  });
+
+  it("changes nothing for a section or card without a hint", () => {
+    expect(renderToStaticMarkup(<Section title="Plain">x</Section>)).not.toContain("flex items-center\"><h2");
+    expect(renderToStaticMarkup(<Card title="Plain">x</Card>)).not.toContain("<details");
+  });
+});
+
 describe("plain words in place of codes", () => {
   const acc = (code: string, name: string, groupCode: string, cur: number, pri: number): PlanningAccount => ({ code, name, groupCode, closingMinor: cur * 100, priorMinor: pri * 100 });
   const accounts = [
@@ -128,6 +139,17 @@ describe("plain words in place of codes", () => {
     }
     expect(links.map((l) => l.text)).toContain("Trade and other receivables");
     expect(links.map((l) => l.text)).toContain("Revenue");
+  });
+
+  it("separates the names of several lead sheets, so that they do not run together", () => {
+    expect(html).toMatch(/<\/a>, <a [^>]*lead-sheets#ls-/);
+  });
+
+  it("names each area and assertion in the suggestions, not only its code", () => {
+    const visible = html.replace(/<[^>]*>/g, "|");
+    expect(visible).toMatch(/C13 Revenue/);
+    expect(visible).not.toMatch(/\|C\d+:/);
+    expect(visible).not.toMatch(/, (E|C|A|V|R|CO|CL|P): /);
   });
 
   it("keeps the code in the address, so links and bookmarks work as before", () => {

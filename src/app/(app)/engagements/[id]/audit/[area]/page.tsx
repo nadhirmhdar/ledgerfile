@@ -172,11 +172,7 @@ export default async function ProgrammePage({ params, searchParams }: { params: 
 
         {!checklist && (
           <Section
-            title={
-              <>
-                Test schedules <HelpHint term="test-schedule" />
-              </>
-            }
+            title="Test schedules" hint={<HelpHint term="test-schedule" />}
             description="The detailed testing for this area: a listing from the client, tickmarks and evidence against each line, the work done and a conclusion."
           >
             {scheduleList.length > 0 ? (

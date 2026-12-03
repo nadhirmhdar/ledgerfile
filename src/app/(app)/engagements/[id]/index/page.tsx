@@ -115,7 +115,7 @@ export default async function IndexPage({ params, searchParams }: { params: Prom
         title="Working paper index"
         note={
           <>
-            Every paper on the file, with who prepared it, who reviewed it and where it stands. <HelpHint term="working-paper-index" />
+            Every paper on the file, grouped by area, and where each one stands. <HelpHint term="working-paper-index" />
           </>
         }
         meta={<EngagementFacts client={engagement.clientName} periodStart={engagement.periodStart} periodEnd={engagement.periodEnd} />}
@@ -170,10 +170,10 @@ export default async function IndexPage({ params, searchParams }: { params: Prom
         {o.total === 0 ? (
           <EmptyState
             title="No papers yet"
-            description="The index lists every paper on the file. Papers appear here as the team records work: sign off a lead sheet, finish a procedure, or upload a working paper."
+            description="The index is built from what is on the file: the trial balance, lead sheets, procedures, test schedules and uploaded papers. Nothing has been set up on this file yet, so start with the trial balance."
             action={
-              <LinkButton href={`/engagements/${id}/papers`} variant="secondary">
-                Go to working papers
+              <LinkButton href={`/engagements/${id}/trial-balance`} variant="secondary">
+                Open trial balance and mapping
               </LinkButton>
             }
           />
