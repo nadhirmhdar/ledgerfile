@@ -8,6 +8,7 @@ import { ChevronLeftIcon } from "./icons";
  */
 export function Card({
   title,
+  hint,
   description,
   actions,
   footer,
@@ -16,6 +17,8 @@ export function Card({
   raised = false,
 }: {
   title?: ReactNode;
+  /** A "What is this?" hint (see HelpHint), shown beside the title. */
+  hint?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
@@ -28,8 +31,8 @@ export function Card({
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
           <div>
-            {title && <h2 className="text-base font-semibold text-ink">{title}</h2>}
-            {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+            {title && (hint ? <div className="flex items-center"><h2 className="text-base font-semibold text-ink">{title}</h2>{hint}</div> : <h2 className="text-base font-semibold text-ink">{title}</h2>)}
+            {description && <div className="mt-1 text-sm text-ink-muted">{description}</div>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
@@ -120,7 +123,7 @@ export function PageHeader({
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {meta && <dl className="mt-4 flex flex-wrap items-end gap-x-10 gap-y-3 border-t border-accent-edge/60 pt-4 text-sm text-ink-muted [&>[aria-hidden=true]]:hidden">{meta}</dl>}
-      {note && <p className="mt-3 text-sm text-ink-muted">{note}</p>}
+      {note && <div className="mt-3 text-sm text-ink-muted">{note}</div>}
       {subtitle && <p className={`${meta || note ? "mt-3" : "mt-4"} text-base text-ink`}>{subtitle}</p>}
     </header>
   );
@@ -129,6 +132,7 @@ export function PageHeader({
 /** A titled block on a page, with an optional line of explanation and actions. */
 export function Section({
   title,
+  hint,
   description,
   actions,
   id,
@@ -136,6 +140,8 @@ export function Section({
   className = "",
 }: {
   title: ReactNode;
+  /** A "What is this?" hint (see HelpHint), shown beside the title. */
+  hint?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   id?: string;
@@ -147,10 +153,19 @@ export function Section({
     <section id={id} aria-labelledby={heading} className={className}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id={heading} className="text-lg font-semibold text-ink">
-            {title}
-          </h2>
-          {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+          {hint ? (
+            <div className="flex items-center">
+              <h2 id={heading} className="text-lg font-semibold text-ink">
+                {title}
+              </h2>
+              {hint}
+            </div>
+          ) : (
+            <h2 id={heading} className="text-lg font-semibold text-ink">
+              {title}
+            </h2>
+          )}
+          {description && <div className="mt-1 text-sm text-ink-muted">{description}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { noSchedules } from "@/ui/empty-states";
+import { HelpHint } from "@/ui/help-hint";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
@@ -169,7 +171,10 @@ export default async function ProgrammePage({ params, searchParams }: { params: 
         )}
 
         {!checklist && (
-          <Section title="Test schedules" description="The detailed testing for this area: a listing from the client, tickmarks and evidence against each line, the work done and a conclusion.">
+          <Section
+            title="Test schedules" hint={<HelpHint term="test-schedule" />}
+            description="The detailed testing for this area: a listing from the client, tickmarks and evidence against each line, the work done and a conclusion."
+          >
             {scheduleList.length > 0 ? (
               <ListRows>
                 {scheduleList.map((s) => {
@@ -193,7 +198,7 @@ export default async function ProgrammePage({ params, searchParams }: { params: 
                 })}
               </ListRows>
             ) : (
-              <p className="text-sm text-ink-muted">No schedules yet.</p>
+              <p className="text-sm text-ink-muted">{noSchedules({ canStart: open && auditOn })}</p>
             )}
             {open && auditOn && (
               <div className="mt-4 space-y-3">

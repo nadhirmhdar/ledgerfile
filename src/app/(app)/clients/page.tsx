@@ -5,6 +5,7 @@ import { listClientRows } from "@/server/clients";
 import { canCreateClient } from "@/domain/permissions";
 import { yearEndText } from "@/domain/client-details";
 import { LinkButton } from "@/ui/button";
+import { clientsEmpty } from "@/ui/empty-states";
 import { EmptyState } from "@/ui/feedback";
 import { SearchField } from "@/ui/form";
 import { PageHeader } from "@/ui/layout";
@@ -20,6 +21,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const session = await getSession();
   const clients = await withFirm(await getDb(), session.firmId, (tx) => listClientRows(tx, q));
   const mayAdd = canCreateClient(session.role);
+  const empty = clientsEmpty({ searching: q.trim() !== "", mayAdd });
   return (
     <div className="py-8 text-ink">
       <PageHeader
@@ -43,7 +45,22 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       </form>
       <section aria-label="Clients" className="mt-6">
         {clients.length === 0 ? (
-          <EmptyState title={q.trim() ? "No client matches" : "No clients yet"} description={q.trim() ? "Try part of the name or the licence number." : mayAdd ? "Add a client on the engagements page, or import a list." : "A partner or the administrator adds clients."} />
+          <EmptyState
+            title={empty.title}
+            description={empty.description}
+            action={
+              empty.actions ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <LinkButton href="/" variant="primary">
+                    Go to Engagements
+                  </LinkButton>
+                  <LinkButton href="/clients/import" variant="secondary">
+                    Import clients
+                  </LinkButton>
+                </div>
+              ) : undefined
+            }
+          />
         ) : (
           <Table caption="Clients">
             <THead>

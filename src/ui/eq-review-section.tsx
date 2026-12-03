@@ -1,4 +1,5 @@
 import { ActionForm } from "@/app/action-form";
+import { HelpHint } from "@/ui/help-hint";
 import { withdrawEqReviewAction } from "@/app/eq-review-actions";
 import { EqSettingForm, EqSignForm } from "@/app/eq-review-forms";
 import { eqSummary, type EqReview } from "@/domain/eq-review";
@@ -31,7 +32,9 @@ export function EqReviewSection({
 }) {
   const named = open && review.required && review.reviewer?.id === userId;
   return (
-    <Section title="Quality review" id="quality-review" description="An optional second reviewer who is not on the engagement team. When it is on, the file cannot be locked until they sign.">
+    <Section
+      title="Quality review" hint={<HelpHint term="engagement-quality-review" />}
+      id="quality-review" description="An optional second reviewer who is not on the engagement team. When it is on, the file cannot be locked until they sign.">
       <div className="space-y-3">
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <Badge tone={!review.required ? "neutral" : review.signed && !review.reviewerOnTeam ? "success" : "warning"}>{!review.required ? "Off" : review.signed && !review.reviewerOnTeam ? "Signed" : "Waiting"}</Badge>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpHint } from "@/ui/help-hint";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
@@ -160,7 +161,9 @@ export default async function TrialBalancePage({ params, searchParams }: { param
       <div className="mt-6 space-y-8">
         {accounts.length === 0 ? (
           controls.importFirst ? (
-            <Card title="Import the trial balance" description="Start here. The mapping, lead sheets and statements are all built from it.">
+            <Card
+              title="Import the trial balance" hint={<HelpHint term="trial-balance" />}
+              description="Start here. The mapping, lead sheets and statements are all built from it.">
               <UploadForm engagementId={id} hasAccounts={false} limits={importLimits()} />
               {rememberedNote}
             </Card>
@@ -239,7 +242,9 @@ export default async function TrialBalancePage({ params, searchParams }: { param
               </Section>
             )}
 
-            <Section title="Account mapping" description={locked ? "This engagement is locked, so the mapping is read-only." : "Choose a group for each account. A change is saved as soon as you pick it."}>
+            <Section
+              title="Account mapping" hint={<HelpHint term="mapping" />}
+              description={locked ? "This engagement is locked, so the mapping is read-only." : "Choose a group for each account. A change is saved as soon as you pick it."}>
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <nav aria-label="Filter accounts">
                   <ul className="flex flex-wrap gap-2">
@@ -347,7 +352,10 @@ export default async function TrialBalancePage({ params, searchParams }: { param
               )}
             </Section>
 
-            <Card title="Lead sheets" description="The accounts, grouped by lead sheet, with prior-year movement.">
+            <Card
+              title="Lead sheets" hint={<HelpHint term="lead-sheet" />}
+              description="The accounts, grouped by lead sheet, with prior-year movement."
+            >
               <p className="mb-3">{ties ? <Badge tone="success">Agrees to the trial balance</Badge> : <Badge tone="danger">Does not agree</Badge>}</p>
               <LinkButton href={`${base}/lead-sheets`}>
                 Open the lead sheets

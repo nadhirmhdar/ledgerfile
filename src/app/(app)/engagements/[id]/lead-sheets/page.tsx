@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpHint } from "@/ui/help-hint";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
@@ -97,7 +98,9 @@ export default async function LeadSheetsPage({ params }: { params: Promise<{ id:
               </Callout>
             )}
 
-            <Section title="Summary" description="Select a lead sheet to open its accounts.">
+            <Section
+              title="Summary" hint={<HelpHint term="lead-sheet" />}
+              description="Select a lead sheet to open its accounts.">
               <Table caption="Lead sheet totals">
                 <THead>
                   <TRow>

@@ -8,6 +8,8 @@ import { NewClientForm, NewEngagementForm } from "@/app/forms";
 import { canCreateClient, canCreateEngagement } from "@/domain/permissions";
 import { StatusBadge } from "@/ui/badge";
 import { EngagementsHeader } from "@/ui/create-panels";
+import { LinkButton } from "@/ui/button";
+import { homeEmpty, LAST_YEARS_FILE, lastYearsFile } from "@/ui/empty-states";
 import { EmptyState } from "@/ui/feedback";
 import { Table, TCell, THead, TRow } from "@/ui/table";
 import { count } from "@/ui/text";
@@ -28,6 +30,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
   const mayCreateEngagement = canCreateEngagement(session.role);
   const mayCreateClient = canCreateClient(session.role);
   const open = engagements.filter((e) => e.status === "open").length;
+  const empty = homeEmpty({ mayCreateEngagement, mayCreateClient, clientCount: clients.length });
 
   return (
     <div className="py-8 text-ink">
@@ -54,8 +57,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
           <EmptyState title="Nothing is assigned to you" description="Engagements you are assigned to as preparer, reviewer or partner appear here. A partner assigns the team on each engagement's overview." />
         ) : engagements.length === 0 ? (
           <EmptyState
-            title="No engagements yet"
-            description={mayCreateEngagement ? "Add a client, then create an engagement for it." : "A reviewer or partner creates engagements. They will appear here."}
+            title={empty.title}
+            description={empty.description}
+            action={
+              empty.importLink ? (
+                <LinkButton href="/clients/import" variant="secondary">
+                  Import clients
+                </LinkButton>
+              ) : undefined
+            }
           />
         ) : (
           <Table caption="Engagements">
@@ -66,7 +76,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
                 <TCell header="col">Preparer</TCell>
                 <TCell header="col">Reviewer</TCell>
                 <TCell header="col">Status</TCell>
-                <TCell header="col">Prior year linked</TCell>
+                <TCell header="col">{LAST_YEARS_FILE}</TCell>
               </TRow>
             </THead>
             <tbody>
@@ -87,7 +97,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
                   <TCell>
                     <StatusBadge status={e.status === "open" ? "in_progress" : "locked"} label={e.archivedAt ? "Archived" : e.status === "open" ? "Open" : "Locked"} />
                   </TCell>
-                  <TCell>{e.priorEngagementId ? "Yes" : "No"}</TCell>
+                  <TCell>{lastYearsFile(!!e.priorEngagementId)}</TCell>
                 </TRow>
               ))}
             </tbody>

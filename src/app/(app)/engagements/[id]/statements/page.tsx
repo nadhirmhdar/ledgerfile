@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpHint } from "@/ui/help-hint";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
@@ -200,6 +201,11 @@ export default async function StatementsPage({ params, searchParams }: { params:
         breadcrumb={[{ label: "All engagements", href: "/" }]}
         title="Financial statements"
         meta={meta}
+        note={
+          <>
+            A line that comes from a lead sheet links to it. <HelpHint term="lead-sheet" />
+          </>
+        }
         subtitle={checksSentence(pack.checks)}
         actions={
           <div className="flex flex-wrap items-center gap-2">

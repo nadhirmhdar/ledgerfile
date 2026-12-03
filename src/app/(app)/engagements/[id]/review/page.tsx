@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpHint } from "@/ui/help-hint";
 import { Thread } from "@/ui/review-thread";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
@@ -19,7 +20,7 @@ import {
   withdrawSignOffAction,
 } from "@/app/review-actions";
 import { Badge } from "@/ui/badge";
-import { Button } from "@/ui/button";
+import { Button, LinkButton } from "@/ui/button";
 import { ctl, Disclosure, fieldLabel } from "@/ui/controls";
 import { explainBlocker } from "@/ui/engagement-home";
 import { Callout, EmptyState, ProgressBar } from "@/ui/feedback";
@@ -113,6 +114,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <PageHeader
         breadcrumb={[{ label: "All engagements", href: "/" }]}
         title="Review and sign-off"
+        note={
+          <>
+            When every lead sheet is signed, no review point is open and the statement checks pass, a partner can lock the file. <HelpHint term="lock" />
+          </>
+        }
         meta={<EngagementFacts client={engagement.clientName} periodStart={engagement.periodStart} periodEnd={engagement.periodEnd} />}
         subtitle={view.sentence}
       />
@@ -226,13 +232,16 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             </div>
           </Card>
         ) : (
-          <Section title="Still open" description="Each item links to where it is dealt with.">
+          <Section
+            title="Still open"
+            description="Each item links to where it is dealt with."
+          >
             <ToDoRows items={overview.readiness.blockers.map((b) => explainBlocker(b, id))} />
           </Section>
         )}
 
         <Section
-          title="Lead sheet sign-off"
+          title="Lead sheet sign-off" hint={<HelpHint term="sign-off" />}
           description={`A sign-off is removed automatically if the lead sheet's figures change afterwards. ${
             overview.solePractitioner
               ? "You are the firm's only user, so you may review your own lead sheets; each self-review is recorded in the audit log."
@@ -240,7 +249,15 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           }`}
         >
           {sheets.length === 0 ? (
-            <EmptyState title="No lead sheets yet" description="Import a trial balance and map its accounts to see lead sheets here." />
+            <EmptyState
+              title="No lead sheets yet"
+              description="Sign-off happens lead sheet by lead sheet, and lead sheets are built from the trial balance. Import it and map its accounts first."
+              action={
+                <LinkButton href={`${base}/trial-balance`} variant="secondary">
+                  Open trial balance and mapping
+                </LinkButton>
+              }
+            />
           ) : (
             <>
               <div className="mb-3 max-w-xl">
