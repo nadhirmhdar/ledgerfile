@@ -121,7 +121,7 @@ export default async function IndexPage({ params, searchParams }: { params: Prom
         meta={<EngagementFacts client={engagement.clientName} periodStart={engagement.periodStart} periodEnd={engagement.periodEnd} />}
         subtitle={indexSentence(o)}
         actions={
-          <a href={`${base}/export`} className={buttonClass("secondary")}>
+          <a href={`${base}/export`} className={buttonClass("primary")}>
             Download index (Excel)
           </a>
         }

@@ -35,6 +35,7 @@ import {
 import { Badge } from "@/ui/badge";
 import { Button, buttonClass } from "@/ui/button";
 import { ctl, Disclosure, fieldLabel } from "@/ui/controls";
+import { MoreActions, moreRowClass } from "@/ui/more-actions";
 import { Callout, EmptyState } from "@/ui/feedback";
 import { CheckIcon, DotIcon, RingIcon } from "@/ui/icons";
 import { PageHeader, Section, Stat, EngagementFacts } from "@/ui/layout";
@@ -122,9 +123,17 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
         subtitle={auditOn && overall ? confirmationsSentence(overall) : undefined}
         actions={
           auditOn ? (
-            <a href={`${base}/export`} className={buttonClass("secondary")}>
-              Download (Excel)
-            </a>
+            <MoreActions>
+              <a href={`${base}/export`} className={moreRowClass}>
+                Download (Excel)
+              </a>
+              {open && engagement.priorEngagementId && (
+                <ActionForm action={bringForwardConfirmationsAction} fields={{ engagementId: id }}>
+                  <button className={moreRowClass}>Bring forward from last year</button>
+                  <p className="px-3 pb-2 text-sm text-ink-muted">Copies kind, area, party, contact and account from the prior-year engagement as new confirmations with a zero book balance. Ones already there are skipped.</p>
+                </ActionForm>
+              )}
+            </MoreActions>
           ) : undefined
         }
       />
@@ -193,7 +202,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
             )}
 
             {open && (
-              <Disclosure summary="Add a confirmation" open={all.length === 0}>
+              <Disclosure summary="Add a confirmation" open={all.length === 0} primary>
                 <ActionForm action={addConfirmationAction} fields={{ engagementId: id }}>
                   <div className="flex flex-wrap items-end gap-3">
                     <label className={fieldLabel}>
@@ -240,12 +249,6 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
                 <Callout variant="info" title="A lawyer's reply" className="mt-4">
                   Record Agreed when it is consistent with what the books show for that matter (the book balance may be 0), or Differs with the lawyer&apos;s amount otherwise, and put the detail in the reply note.
                 </Callout>
-                {engagement.priorEngagementId && (
-                  <ActionForm action={bringForwardConfirmationsAction} fields={{ engagementId: id }} className="mt-4 border-t border-border pt-4">
-                    <Button variant="secondary">Bring forward from last year</Button>
-                    <p className="mt-2 text-sm text-ink-muted">Copies kind, area, party, contact and account from the prior-year engagement as new confirmations with a zero book balance. Ones already there are skipped.</p>
-                  </ActionForm>
-                )}
               </Disclosure>
             )}
 

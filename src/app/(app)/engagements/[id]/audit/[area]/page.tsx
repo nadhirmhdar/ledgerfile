@@ -202,7 +202,7 @@ export default async function ProgrammePage({ params, searchParams }: { params: 
             )}
             {open && auditOn && (
               <div className="mt-4 space-y-3">
-                <Disclosure summary="Start a schedule">
+                <Disclosure summary="Start a schedule" primary={scheduleList.length === 0}>
                   <ActionForm action={createScheduleAction} fields={{ engagementId: id, areaCode: area.code }}>
                     <div className="flex flex-wrap items-end gap-3">
                       <label className={fieldLabel}>
@@ -230,10 +230,12 @@ export default async function ProgrammePage({ params, searchParams }: { params: 
                   </ActionForm>
                 </Disclosure>
                 {engagement.priorEngagementId && (
-                  <ActionForm action={bringForwardAction} fields={{ engagementId: id }}>
-                    <Button variant="secondary">Bring forward last year&apos;s schedules</Button>
-                    <p className="mt-1 text-sm text-ink-muted">Copies every schedule from the prior-year engagement that has not been brought forward yet: lines with last year&apos;s amounts as comparatives, no tickmarks, conclusions or reviews.</p>
-                  </ActionForm>
+                  <Disclosure summary="Bring forward last year's schedules">
+                    <ActionForm action={bringForwardAction} fields={{ engagementId: id }}>
+                      <Button variant="secondary">Bring forward last year&apos;s schedules</Button>
+                      <p className="mt-1 text-sm text-ink-muted">Copies every schedule from the prior-year engagement that has not been brought forward yet: lines with last year&apos;s amounts as comparatives, no tickmarks, conclusions or reviews.</p>
+                    </ActionForm>
+                  </Disclosure>
                 )}
               </div>
             )}
