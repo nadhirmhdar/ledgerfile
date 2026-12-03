@@ -3,11 +3,7 @@ import { HelpHint } from "@/ui/help-hint";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
-import * as repo from "@/server/repo";
-import * as review from "@/server/review";
-import { getAuditOverview } from "@/server/audit";
-import { requestCounts } from "@/server/client-requests";
-import { confirmationSummary } from "@/server/confirmations";
+import { getHomeInput } from "@/server/home-input";
 import { getEngagementTeam, listAssignable } from "@/server/engagement-team";
 import { listAreaAssignments } from "@/server/area-assignments";
 import { getIndependence } from "@/server/independence";
@@ -16,12 +12,9 @@ import { EqReviewSection } from "@/ui/eq-review-section";
 import { IndependenceSection } from "@/ui/independence-section";
 import { todayIso } from "@/domain/client-requests";
 import { canLock } from "@/domain/signoff";
-import { buildWorkingPaperIndex } from "@/server/wp-index";
-import { getPriorYearChecks } from "@/server/prior-year-checks";
-import { priorYearAttention } from "@/ui/prior-year-view";
 import { Badge, StatusBadge } from "@/ui/badge";
 import { LinkButton } from "@/ui/button";
-import { buildHomeModel, paths, seeAllLabel, type HomeInput } from "@/ui/engagement-home";
+import { buildHomeModel, paths, seeAllLabel } from "@/ui/engagement-home";
 import { Callout, EmptyState, StepList } from "@/ui/feedback";
 import { Card, Fact, PageHeader, Section, Stat } from "@/ui/layout";
 import { TeamPanel } from "@/ui/team-panel";
@@ -38,64 +31,21 @@ export default async function EngagementHome({ params }: { params: Promise<{ id:
 
   const session = await getSession();
   const data = await withFirm(await getDb(), session.firmId, async (tx) => {
-    const engagement = await repo.getEngagement(tx, id);
-    if (!engagement) return null;
+    const home = await getHomeInput(tx, session.firmId, id, session.role);
+    const team = await getEngagementTeam(tx, id);
+    if (!home || !team) return null;
     return {
-      engagement,
-      accounts: await repo.listAccounts(tx, id),
-      audit: await getAuditOverview(tx, id),
-      overview: await review.getOverview(tx, id),
-      index: await buildWorkingPaperIndex(tx, id),
-      requests: (await requestCounts(tx, id)).overall,
-      confirmations: (await confirmationSummary(tx, id)).overall,
-      priorYear: await getPriorYearChecks(tx, session.firmId, id),
-      team: await getEngagementTeam(tx, id),
+      ...home,
+      team,
       people: await listAssignable(tx),
       areaAssignments: [...(await listAreaAssignments(tx, id)).values()],
       independence: await getIndependence(tx, id),
       eq: await getEqReview(tx, id),
     };
   });
-  if (!data || !data.audit || !data.overview || !data.index || !data.team) notFound();
-  const { engagement, accounts, audit, overview, index, requests, confirmations, priorYear, team, people, areaAssignments, independence, eq } = data;
+  if (!data) notFound();
+  const { input, engagement, audit, team, people, areaAssignments, independence, eq } = data;
 
-  const input: HomeInput = {
-    engagementId: id,
-    role: session.role,
-    status: engagement.status,
-    lockedByName: overview.lockedByName,
-    lockedAt: overview.lockedAt,
-    accounts: {
-      total: accounts.length,
-      unmapped: accounts.filter((a) => !a.groupCode).length,
-      toAccept: accounts.filter((a) => a.groupCode && !a.approved).length,
-    },
-    audit: {
-      enabled: audit.enabled,
-      materialitySet: audit.materiality !== null,
-      materialityStale: audit.materialityStale,
-      areas: audit.areas.map((a) => ({
-        assessed: a.assessed,
-        procedures: a.procedures,
-        completed: a.completed,
-        unreviewed: a.unreviewed,
-        schedules: a.schedules,
-        schedulesToFinish: a.schedulesToFinish,
-      })),
-      approval: audit.approval.state,
-      approvalNotReady: audit.approval.notReady,
-    },
-    review: {
-      leadSheets: overview.leadSheets.map((l) => ({ prepared: l.preparer !== null, reviewed: l.reviewer !== null })),
-      openPoints: overview.points.filter((p) => p.status === "open").length,
-      ready: overview.readiness.ready,
-      blockers: overview.readiness.blockers,
-    },
-    papers: { total: index.overall.total, reviewed: index.overall.reviewed },
-    requests,
-    confirmations: { ...confirmations, total: confirmations.count },
-    priorYearAttention: priorYearAttention(priorYear).map((c) => c.label),
-  };
   const model = buildHomeModel(input);
   const p = paths(id);
   const more = seeAllLabel(model.toDoTotal);
