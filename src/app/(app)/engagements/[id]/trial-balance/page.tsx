@@ -21,6 +21,7 @@ import { Button, LinkButton, buttonClass } from "@/ui/button";
 import { Callout, EmptyState } from "@/ui/feedback";
 import { SearchField } from "@/ui/form";
 import { Card, PageHeader, Section, Stat, EngagementFacts } from "@/ui/layout";
+import { Disclosure } from "@/ui/controls";
 import { countMappings, isBalanced, mappingControls, mappingSentence, mappingState, parseQuery, parseShow, resultsText, viewMappings, type MappingShow } from "@/ui/mapping-view";
 import { Table, TCell, THead, TRow } from "@/ui/table";
 import { count } from "@/ui/text";
@@ -212,7 +213,8 @@ export default async function TrialBalancePage({ params, searchParams }: { param
             )}
 
             {!locked && (
-              <Card title="Mapping assistant" description="Suggests a group for each account that is not yet accepted, from the account's wording and the mappings your firm has already accepted. It runs inside LedgerFile and sends nothing anywhere. You accept each suggestion, and an accepted mapping is never changed.">
+              <Disclosure summary="Mapping assistant">
+                <p className="mb-3 max-w-3xl text-sm text-ink-muted">Suggests a group for each account that is not yet accepted, from the account&apos;s wording and the mappings your firm has already accepted. It runs inside LedgerFile and sends nothing anywhere. You accept each suggestion, and an accepted mapping is never changed.</p>
                 <div className="flex flex-wrap items-start gap-3">
                   <ActionForm action={suggestAgainAction} fields={{ engagementId: id }}>
                     <Button variant="secondary">Suggest again</Button>
@@ -220,11 +222,11 @@ export default async function TrialBalancePage({ params, searchParams }: { param
                   {highPending > 0 && (
                     <form action={acceptHighConfidenceAction}>
                       <input type="hidden" name="engagementId" value={id} />
-                      <Button variant="primary">{highPending === 1 ? "Accept 1 high-confidence suggestion" : `Accept all ${highPending} high-confidence suggestions`}</Button>
+                      <Button variant={counts.toMap === 0 && !controls.accept ? "primary" : "secondary"}>{highPending === 1 ? "Accept 1 high-confidence suggestion" : `Accept all ${highPending} high-confidence suggestions`}</Button>
                     </form>
                   )}
                 </div>
-              </Card>
+              </Disclosure>
             )}
 
             {unplaced.length > 0 && (

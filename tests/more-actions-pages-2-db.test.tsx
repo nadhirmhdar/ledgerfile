@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "../src/server/db";
 import { openDatabase, withFirm } from "../src/server/db";
 import * as repo from "../src/server/repo";
+import * as audit from "../src/server/audit";
 import TrialBalancePage from "../src/app/(app)/engagements/[id]/trial-balance/page";
 import LeadSheetsPage from "../src/app/(app)/engagements/[id]/lead-sheets/page";
 import StatementsPage from "../src/app/(app)/engagements/[id]/statements/page";
@@ -113,5 +114,56 @@ describe("the actions on the trial balance, lead sheets, statements and review p
       expect(primaries(header(html)).length, `${name}: the header has at most one primary`).toBeLessThanOrEqual(1);
       if (process.env.PRINT_CONTROLS) appendFileSync(process.env.PRINT_CONTROLS, name + " " + JSON.stringify({ ...controls(html), primaries: primaries(html), headerPrimaries: primaries(header(html)) }) + "\n");
     }
+  }, 120_000);
+
+  it("after D2: the statements page keeps one filled button, the rest sits under More actions or a closed fold", async () => {
+    await as((tx) => audit.setAuditEnabled(tx, partner, id, true));
+    const html = await render(StatementsPage(params()));
+    const head = header(html);
+    // The PDF is what the page is for; Word and the auditor's report move under More actions (the audit is on, so there are two).
+    expect(controls(head).links).toContain("Download as PDF");
+    expect(head).toContain("More actions");
+    const more = html.match(/<details[^>]*>\s*<summary[^>]*>More actions[\s\S]*?<\/details>/)![0];
+    expect(controls(more).links).toEqual(expect.arrayContaining(["Download as Word", "Auditor's report"]));
+    // While a check is open the checks lead and the download is not filled; with every check passing it is.
+    const checksOpen = /Checks to put right|Needs attention/.test(html);
+    expect(primaries(head).includes("Download as PDF")).toBe(!checksOpen);
+    // Presentation settings: closed by default, with the currency and the rounding inside it.
+    const at = html.indexOf("Presentation settings</summary>");
+    expect(at).toBeGreaterThan(0);
+    const fold = html.slice(at, html.indexOf("Jump to a statement", at));
+    expect(html.slice(html.lastIndexOf("<details", at), at)).not.toMatch(/\sopen/);
+    expect(fold).toContain("Whole units");
+    expect(fold).toContain("Exact");
+    expect(fold).toContain("Change the currency");
+    // Every note is a closed fold, and its editor is only a button inside it until it is pressed.
+    for (const m of html.matchAll(/<details[^>]*id="note-\d+"[^>]*>/g)) expect(m[0], "a note starts closed").not.toMatch(/\sopen/);
+  }, 120_000);
+
+  it("anchors: every in-page link on the statements and lead sheets pages points at an element that is there", async () => {
+    for (const draw of [() => render(StatementsPage(params())), () => render(LeadSheetsPage(params()))]) {
+      const html = await draw();
+      const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+      const hrefs = [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+      expect(hrefs.length).toBeGreaterThan(0);
+      for (const h of hrefs) expect(ids.has(h), `#${h} has a target`).toBe(true);
+    }
+    // The fixed anchors a check or another page links to: statements and notes are folds that OpenOnHash opens.
+    const html = await render(StatementsPage(params()));
+    for (const a of ["sfp", "sci", "notes", "note-1"]) expect(html).toContain(`id="${a}"`);
+  }, 120_000);
+
+  it("after D2: the trial balance keeps the bulk accept as its one filled button and folds the assistant; replacing is never filled", async () => {
+    const html = await render(TrialBalancePage(params()));
+    expect(primaries(html)).toEqual(["Accept all 5 suggestions", "All 5"]);
+    const assistant = html.match(/<details[^>]*>\s*<summary[^>]*>Mapping assistant[\s\S]*?<\/details>/)![0];
+    expect(assistant.match(/^<details[^>]*>/)![0]).not.toMatch(/\sopen/);
+    expect(controls(assistant).buttons).toContain("Suggest again");
+    expect(html).toMatch(/<summary[^>]*>Replace the trial balance/);
+  }, 120_000);
+
+  it("after D2: the review page's repeated per-point button is not filled", async () => {
+    const html = await render(ReviewPage(params()));
+    expect(primaries(html)).toEqual(["Raise point"]);
   }, 120_000);
 });

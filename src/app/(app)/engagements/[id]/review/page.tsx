@@ -388,7 +388,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                       {points.clear && (
                         <div className="mt-4 flex justify-end border-t border-border pt-3">
                           <ActionForm action={clearReviewPointAction} fields={{ engagementId: id, pointId: p.id }}>
-                            <Button variant="primary" size="sm">
+                            <Button variant="secondary" size="sm">
                               Clear point
                             </Button>
                           </ActionForm>
