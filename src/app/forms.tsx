@@ -300,7 +300,7 @@ export function UploadForm({ engagementId, hasAccounts, limits }: { engagementId
           )}
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button
-              className={buttonClass("primary")}
+              className={buttonClass(hasAccounts ? "secondary" : "primary")}
               disabled={pending || (review !== null && !ready && !review.mustConfirm)}
               onClick={() => {
                 step.current = "import";
@@ -354,7 +354,7 @@ export function UploadForm({ engagementId, hasAccounts, limits }: { engagementId
               />
             </label>
             <button
-              className={buttonClass("primary")}
+              className={buttonClass(hasAccounts ? "secondary" : "primary")}
               disabled={pending}
               onClick={() => {
                 step.current = "preview";

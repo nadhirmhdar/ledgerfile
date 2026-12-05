@@ -26,6 +26,7 @@ import { setBorrowingsCurrentAction } from "@/app/actions";
 import { Badge, StatusBadge } from "@/ui/badge";
 import { Button, buttonClass, LinkButton } from "@/ui/button";
 import { ctl, Disclosure, fieldLabel } from "@/ui/controls";
+import { MoreActions, moreRowClass } from "@/ui/more-actions";
 import { Callout, EmptyState } from "@/ui/feedback";
 import { CheckIcon } from "@/ui/icons";
 import { PageHeader, EngagementFacts } from "@/ui/layout";
@@ -209,40 +210,30 @@ export default async function StatementsPage({ params, searchParams }: { params:
         subtitle={checksSentence(pack.checks)}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {auditOn && (
-              <a href={`${base}/audit/report`} className={buttonClass("secondary")}>
-                Auditor&apos;s report
-              </a>
-            )}
-            <a href={`${base}/statements/pdf${query}`} className={buttonClass("secondary")}>
+            {/* The PDF is what this page is for, and it is the filled button once every check passes; while one is open the checks lead and it is not. */}
+            <a href={`${base}/statements/pdf${query}`} className={buttonClass(pack.checks.every((c) => c.passed) ? "primary" : "secondary")}>
               Download as PDF
             </a>
-            <a href={`${base}/statements/export${query}`} className={buttonClass("primary")}>
-              Download as Word
-            </a>
+            {auditOn ? (
+              <MoreActions>
+                <a href={`${base}/statements/export${query}`} className={moreRowClass}>
+                  Download as Word
+                </a>
+                <a href={`${base}/audit/report`} className={moreRowClass}>
+                  Auditor&apos;s report
+                </a>
+              </MoreActions>
+            ) : (
+              <a href={`${base}/statements/export${query}`} className={buttonClass("secondary")}>
+                Download as Word
+              </a>
+            )}
           </div>
         }
       />
       <EngagementNav id={id} current="statements" status={engagement.status} archived={engagement.archivedAt !== null} />
 
       <div className="mt-6 space-y-8">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <p>
-            <span className="text-ink-muted">Presentation currency:</span> <span className="font-medium">{engagement.currency ?? "not set ([currency] is shown to complete)"}</span>
-          </p>
-          {canLock(session.role) && open && (
-            <Disclosure summary="Change the currency">
-              <ActionForm action={setEngagementCurrencyAction} fields={{ engagementId: id }}>
-                <div className="flex flex-wrap items-end gap-3">
-                  <Field label="Currency" hint="Three letters, such as AED. Blank for none." className="w-48">
-                    <Input name="currency" defaultValue={engagement.currency ?? ""} maxLength={3} />
-                  </Field>
-                  <Button variant="secondary">Save the currency</Button>
-                </div>
-              </ActionForm>
-            </Disclosure>
-          )}
-        </div>
         {pack.checks.every((c) => c.passed) ? (
           <div className="flex flex-wrap items-start gap-3">
             <span className="mt-4 shrink-0 text-success-strong">
@@ -306,6 +297,21 @@ export default async function StatementsPage({ params, searchParams }: { params:
         )}
 
         <div>
+          <p className="text-sm">
+            <span className="text-ink-muted">Presentation currency:</span> <span className="font-medium">{engagement.currency ?? "not set ([currency] is shown to complete)"}</span>
+            <span className="text-ink-muted">{whole ? ". Figures rounded to whole units." : ". Figures shown to two decimal places."}</span>
+          </p>
+          <Disclosure summary="Presentation settings" className="mt-2">
+          {canLock(session.role) && open && (
+            <ActionForm action={setEngagementCurrencyAction} fields={{ engagementId: id }} className="mb-4">
+              <div className="flex flex-wrap items-end gap-3">
+                <Field label="Currency" hint="Three letters, such as AED. Blank for none." className="w-48">
+                  <Input name="currency" defaultValue={engagement.currency ?? ""} maxLength={3} />
+                </Field>
+                <Button variant="secondary">Save the currency</Button>
+              </div>
+            </ActionForm>
+          )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="text-sm font-medium">Figures</p>
             <nav aria-label="Rounding">
@@ -332,6 +338,7 @@ export default async function StatementsPage({ params, searchParams }: { params:
             </nav>
             <span className="text-sm text-ink-muted">{whole ? "Rounded to whole units." : "Shown to two decimal places."}</span>
           </div>
+          </Disclosure>
           {(pack.rounding.current || pack.rounding.prior) && (
             <p className="mt-2 text-sm text-ink-muted">
               Rounding each account separately left a small difference, which was put through:
@@ -342,8 +349,8 @@ export default async function StatementsPage({ params, searchParams }: { params:
         </div>
 
         {hasBorrowings && open && (
-          <div id={BORROWINGS_ANCHOR} className="scroll-mt-4">
-            <Disclosure summary="Borrowings due within twelve months" open={borrowingsFailed}>
+          <div>
+            <Disclosure id={BORROWINGS_ANCHOR} className="scroll-mt-4" summary="Borrowings due within twelve months" open={borrowingsFailed}>
               <p className="text-sm text-ink-muted">
                 Enter how much of total borrowings is repayable within twelve months of the period end. It is shown under current liabilities and the rest stays non-current.
               </p>

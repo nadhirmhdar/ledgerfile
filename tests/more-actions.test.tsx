@@ -41,6 +41,8 @@ describe("MoreActions", () => {
   });
   it("keeps the panel inside a phone screen and under its button", () => {
     expect(html).toContain("w-[min(20rem,calc(100vw-2rem))]");
+    // On a phone the panel spans the screen under its button, wherever the button sits in a wrapped row of actions.
+    expect(html).toContain("max-sm:inset-x-4");
     expect(html).toMatch(/class="[^"]*\brelative\b/);
   });
 });
