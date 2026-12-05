@@ -44,7 +44,15 @@ export function MoreActions({ children, label = "More actions" }: { children: Re
           <path d="M5 8l5 5 5-5" />
         </svg>
       </summary>
-      <ul className="absolute left-0 z-20 mt-2 w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-lg border border-border bg-surface p-2 shadow-card max-sm:fixed max-sm:inset-x-4 max-sm:w-auto sm:left-auto sm:right-0">
+      <ul
+        onClick={(e) => {
+          // Choosing a row closes the menu; focus returns to the button (a link then goes on to its page, a toggle opens its panel).
+          if (e.target instanceof Element && e.target.closest("a, button") && ref.current?.open) {
+            ref.current.open = false;
+            ref.current.querySelector("summary")?.focus();
+          }
+        }}
+        className="absolute left-0 z-20 mt-2 w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-lg border border-border bg-surface p-2 shadow-card max-sm:fixed max-sm:inset-x-4 max-sm:w-auto sm:left-auto sm:right-0">
         {items.map((item, i) => (
           <li key={i}>{item}</li>
         ))}

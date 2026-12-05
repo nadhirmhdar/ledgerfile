@@ -13,6 +13,9 @@ import RetentionPage from "../src/app/(app)/firm/retention/page";
 import AuditLogPage from "../src/app/(app)/firm/audit-log/page";
 import StatementDefaultsPage from "../src/app/(app)/firm/statement-defaults/page";
 import TeamPage from "../src/app/(app)/team/page";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AdoptionSection } from "../src/ui/adoption-section";
+import { EngagementsHeader } from "../src/ui/create-panels";
 
 /**
  * Owner decision D2 (2026-12-03): one primary action per page, secondary actions under "More actions", rare options folded. Nothing removed.
@@ -134,4 +137,56 @@ describe("the actions on the firm-level pages, before and after D2", () => {
       }
     }, 120_000);
   }
+
+  it("after D2: the engagements home keeps New engagement as its one filled button; the other three sit under More actions, for an administrator and a partner", async () => {
+    for (const role of ["admin", "partner"] as const) {
+      session = as(role);
+      const html = await pages.home();
+      const head = header(html);
+      expect(primaries(head), role).toEqual(["New engagement"]);
+      const more = head.match(/<details[^>]*>\s*<summary[^>]*>More actions[\s\S]*?<\/details>/)![0];
+      expect(more).not.toMatch(/<details[^>]*\sopen/);
+      expect([...controls(more).buttons, ...controls(more).links], role).toEqual(["New client", "Roll forward to next year", "Import clients"]);
+      expect(more).toContain('aria-controls="create-client"'); // the toggle still names the panel it opens
+    }
+    // A person who may add a client but not an engagement, with nothing to roll forward, has one action left: it stays a plain button, not a menu of one.
+    const lone = renderToStaticMarkup(<EngagementsHeader subtitle="x" importHref="/clients/import" />);
+    expect(lone).not.toContain("More actions");
+    expect(lone).toContain("Import clients");
+  }, 120_000);
+
+  it("after D2: the firm page has one Firm settings card with each sub-page once, and Details keeps the one filled Save", async () => {
+    session = as("admin");
+    const html = await pages.firm();
+    expect(html).toContain("Firm settings");
+    expect(primaries(html)).toEqual(["Save"]); // Upload is secondary now
+    // The "Details and logo" link has its target on this page.
+    expect(html).toContain('href="#firm-details"');
+    expect(html).toContain('id="firm-details"');
+    // The retention form is where it was.
+    expect(controls(html).buttons).toContain("Save the period");
+    // The four callouts are gone, so no sub-page is linked twice.
+    expect(html).not.toContain("Planning settings page");
+  }, 120_000);
+
+  it("after D2: Team makes Add a person the primary fold, and the header link only jumps to it", async () => {
+    session = as("admin");
+    const html = await pages.team();
+    expect(primaries(header(html))).toEqual([]);
+    expect(primaries(html)).toContain("Add a person");
+    expect(html).toMatch(/<details[^>]*>\s*<summary[^>]*>Add a person/);
+    // A person who cannot add people is shown neither.
+    session = as("partner");
+    expect(primaries(await pages.team())).toEqual([]);
+  }, 120_000);
+
+  it("after D2: methodology makes recording adoption the one filled button while not adopted, and withdrawing is never filled", () => {
+    const rec = { id: 1, kind: "adopted" as const, version: "1", fingerprint: "f", changeCount: 0, statement: null, note: null, reason: null, by: "Sam partner", at: "2025-01-01" };
+    const none = renderToStaticMarkup(<AdoptionSection state={{ kind: "none", withdrawn: null }} history={[]} changeCount={0} version="1" mayEdit />);
+    expect(primaries(none)).toContain("Record adoption for this firm");
+    const current = renderToStaticMarkup(<AdoptionSection state={{ kind: "current", adoption: rec }} history={[rec]} changeCount={0} version="1" mayEdit />);
+    expect(primaries(current)).toEqual([]);
+    expect(controls(current).buttons).toContain("Withdraw adoption");
+    expect(controls(current).summaries).toContain("Withdraw adoption");
+  });
 });

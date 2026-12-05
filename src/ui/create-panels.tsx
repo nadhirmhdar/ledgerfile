@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Button, LinkButton } from "./button";
+import { MoreActions, moreRowClass } from "./more-actions";
 import { PageHeader } from "./layout";
 
 /**
@@ -23,20 +24,43 @@ export function EngagementsHeader({ subtitle, engagementForm, clientForm, import
                 New engagement
               </Button>
             )}
-            {clientForm && (
-              <Button variant="secondary" aria-expanded={open === "client"} aria-controls="create-client" onClick={() => toggle("client")}>
-                New client
-              </Button>
-            )}
-            {rollForwardHref && (
-              <LinkButton variant="secondary" href={rollForwardHref}>
-                Roll forward to next year
-              </LinkButton>
-            )}
-            {importHref && (
-              <LinkButton variant="secondary" href={importHref}>
-                Import clients
-              </LinkButton>
+            {/* The three other actions sit under More actions; with only one of them it stays a plain secondary button. */}
+            {[clientForm, rollForwardHref, importHref].filter(Boolean).length === 1 ? (
+              <>
+                {clientForm && (
+                  <Button variant="secondary" aria-expanded={open === "client"} aria-controls="create-client" onClick={() => toggle("client")}>
+                    New client
+                  </Button>
+                )}
+                {rollForwardHref && (
+                  <LinkButton variant="secondary" href={rollForwardHref}>
+                    Roll forward to next year
+                  </LinkButton>
+                )}
+                {importHref && (
+                  <LinkButton variant="secondary" href={importHref}>
+                    Import clients
+                  </LinkButton>
+                )}
+              </>
+            ) : (
+              <MoreActions>
+                {clientForm && (
+                  <button type="button" className={moreRowClass} aria-expanded={open === "client"} aria-controls="create-client" onClick={() => toggle("client")}>
+                    New client
+                  </button>
+                )}
+                {rollForwardHref && (
+                  <a href={rollForwardHref} className={moreRowClass}>
+                    Roll forward to next year
+                  </a>
+                )}
+                {importHref && (
+                  <a href={importHref} className={moreRowClass}>
+                    Import clients
+                  </a>
+                )}
+              </MoreActions>
             )}
           </>
         }

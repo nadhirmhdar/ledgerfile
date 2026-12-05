@@ -26,29 +26,25 @@ export default async function FirmPage() {
     <div className="py-8 text-ink">
       <PageHeader title="Firm" meta={<Fact label="Firm">{view.firmName}</Fact>} subtitle={BRANDING_SHOWN_ON} />
       <div className="mt-6 max-w-3xl space-y-8">
-        <Callout variant="info" title="Planning settings">
-          The guide ranges and thresholds behind materiality and the planning assistant are on the{" "}
-          <Link href="/firm/planning" className="font-medium underline">
-            Planning settings page
-          </Link>
-          .
-        </Callout>
-        <Callout variant="info" title="Methodology">
-          The audit procedures your firm loads into its programmes can be reworded or hidden on the{" "}
-          <Link href="/firm/methodology" className="font-medium underline">
-            Methodology page
-          </Link>
-          .
-        </Callout>
-        {canLock(session.role) && (
-          <Callout variant="info" title="Audit log">
-            Every change made in the firm, who made it and when, can be filtered and downloaded on the{" "}
-            <Link href="/firm/audit-log" className="font-medium underline">
-              Audit log page
-            </Link>
-            .
-          </Callout>
-        )}
+        <Card title="Firm settings" description="Where each of the firm's settings is.">
+          <ul className="divide-y divide-border text-sm">
+            {[
+              { href: "#firm-details", label: "Details and logo", text: "The address and lines printed on the letters and the auditor's report, and the logo. On this page, below." },
+              { href: "/firm/planning", label: "Planning settings", text: "The guide ranges and thresholds behind materiality and the planning assistant." },
+              { href: "/firm/methodology", label: "Methodology", text: "The audit procedures your firm loads into its programmes, reworded or hidden." },
+              { href: "/firm/statement-defaults", label: "Statement defaults", text: "The wording and choices new engagements start from." },
+              ...(canLock(session.role) ? [{ href: "/firm/retention", label: "Retention", text: "Archived files and deletion. The retention period is set on this page, below." }] : []),
+              ...(canLock(session.role) ? [{ href: "/firm/audit-log", label: "Audit log", text: "Every change made in the firm, who made it and when, filtered and downloaded." }] : []),
+            ].map((l) => (
+              <li key={l.href} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-2 first:pt-0 last:pb-0">
+                <Link href={l.href} className="w-44 shrink-0 font-medium text-accent underline underline-offset-2">
+                  {l.label}
+                </Link>
+                <span className="min-w-0 flex-1 basis-64 text-ink-muted">{l.text}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
         <Card
           title="Retention"
           description="How long the firm keeps archived files. The firm sets its own period: the application has no default and states no legal period."
@@ -68,23 +64,10 @@ export default async function FirmPage() {
               </div>
             </ActionForm>
           )}
-          {canLock(session.role) && (
-            <p className="mt-3 text-sm">
-              <Link href="/firm/retention" className="font-medium text-accent underline underline-offset-2">
-                Archived files and deletion
-              </Link>
-            </p>
-          )}
         </Card>
-        <Callout variant="info" title="Statement defaults">
-          The wording and choices new engagements start from are on the{" "}
-          <Link href="/firm/statement-defaults" className="font-medium underline">
-            Statement defaults page
-          </Link>
-          .
-        </Callout>
         {!admin && <Callout variant="info">Only an administrator can change the firm&apos;s details. What is saved is shown below.</Callout>}
 
+        <div id="firm-details" className="scroll-mt-4 space-y-8">
         <Card title="Details" description="Printed under the firm's name on the engagement letter, and in the signature of the auditor's report.">
           {admin ? (
             <ActionForm action={saveBrandingAction} fields={{}}>
@@ -144,11 +127,12 @@ export default async function FirmPage() {
                   {view.hasLogo ? "Replace the logo" : "Upload a logo"}
                   <input type="file" name="logo" required accept="image/png,image/jpeg,.png,.jpg,.jpeg" className="text-sm font-normal text-ink file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-md file:border file:border-border-input file:bg-surface file:px-4 file:text-sm file:font-medium file:text-ink hover:file:bg-surface-muted" />
                 </label>
-                <Button variant="primary">Upload</Button>
+                <Button variant="secondary">Upload</Button>
               </div>
             </ActionForm>
           )}
         </Card>
+        </div>
       </div>
     </div>
   );
