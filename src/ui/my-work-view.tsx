@@ -29,7 +29,11 @@ export function MyWorkBody({ groups, mayAssign }: { groups: WorkGroup[]; mayAssi
             <LinkButton href="/" variant="secondary">
               Go to the engagements to assign people
             </LinkButton>
-          ) : undefined
+          ) : (
+            <LinkButton href="/" variant="secondary">
+              Go to the engagements
+            </LinkButton>
+          )
         }
       />
     );

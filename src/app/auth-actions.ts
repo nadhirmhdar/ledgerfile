@@ -6,6 +6,7 @@ import { getDb } from "@/server/db";
 import * as auth from "@/server/auth";
 import { redact, signupOpen, SIGNUP_CLOSED_MESSAGE } from "@/server/config";
 import { clearSessionCookie, getSession, setSessionCookie } from "@/server/session";
+import { landingFor } from "@/ui/landing";
 import type { FormState } from "./actions";
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "");
@@ -26,7 +27,15 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
     return failure(e);
   }
   await setSessionCookie(token);
-  redirect("/");
+  // Where to land depends on the role; never let that choice fail a sign-in that has worked.
+  let landing = "/";
+  try {
+    const who = await auth.getSessionByToken(await getDb(), token);
+    if (who) landing = landingFor(who.role);
+  } catch {
+    landing = "/";
+  }
+  redirect(landing);
 }
 
 export async function signUpAction(_prev: FormState, form: FormData): Promise<FormState> {

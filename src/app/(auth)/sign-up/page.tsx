@@ -5,11 +5,13 @@ import { MIN_PASSWORD_LENGTH } from "@/server/auth";
 import { signupOpen, SIGNUP_CLOSED_MESSAGE } from "@/server/config";
 import { SignUpForm } from "@/app/auth-forms";
 import { AuthShell } from "@/ui/auth-shell";
+import { landingFor } from "@/ui/landing";
 
 export const dynamic = "force-dynamic";
 
 export default async function SignUpPage() {
-  if (await getOptionalSession()) redirect("/");
+  const session = await getOptionalSession();
+  if (session) redirect(landingFor(session.role));
   if (!signupOpen()) {
     return (
       <AuthShell
