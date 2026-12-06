@@ -7,6 +7,13 @@ import { buttonClass } from "./button";
 export const moreRowClass = "flex min-h-10 w-full items-center rounded-md px-3 py-2 text-left text-sm font-medium text-ink hover:bg-surface-muted hover:text-accent";
 
 /**
+ * Choosing a link or a plain (type="button") row closes the menu. A submit button does not: its form shows its result or error message
+ * (role="status") inside the menu, and a closed menu would hide that answer.
+ */
+export const CLOSES_MENU = 'a, button[type="button"]';
+export const closesMenu = (target: { closest?: (selector: string) => unknown } | null) => !!target && typeof target.closest === "function" && target.closest(CLOSES_MENU) !== null;
+
+/**
  * "More actions": the secondary actions of a page, kept in one menu beside its one primary button (owner decision D2, 2026-12-03).
  *
  * A native <details>, so it opens and closes with the keyboard (Tab to it, Enter or Space) and says whether it is open with no script at all.
@@ -44,7 +51,15 @@ export function MoreActions({ children, label = "More actions" }: { children: Re
           <path d="M5 8l5 5 5-5" />
         </svg>
       </summary>
-      <ul className="absolute left-0 z-20 mt-2 w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-lg border border-border bg-surface p-2 shadow-card max-sm:fixed max-sm:inset-x-4 max-sm:w-auto sm:left-auto sm:right-0">
+      <ul
+        onClick={(e) => {
+          // Choosing a link or a toggle closes the menu and focus returns to the button (a link then goes on to its page, a toggle opens its panel). A submit button leaves it open.
+          if (closesMenu(e.target as Element) && ref.current?.open) {
+            ref.current.open = false;
+            ref.current.querySelector("summary")?.focus();
+          }
+        }}
+        className="absolute left-0 z-20 mt-2 w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-lg border border-border bg-surface p-2 shadow-card max-sm:fixed max-sm:inset-x-4 max-sm:w-auto sm:left-auto sm:right-0">
         {items.map((item, i) => (
           <li key={i}>{item}</li>
         ))}

@@ -35,7 +35,7 @@ export default async function TeamPage() {
         subtitle={teamSentence(team)}
         actions={
           admin ? (
-            <a href={`#${ADD_ANCHOR}`} className={buttonClass("primary")}>
+            <a href={`#${ADD_ANCHOR}`} className={buttonClass("secondary")}>
               Add a person
             </a>
           ) : undefined
@@ -161,7 +161,7 @@ export default async function TeamPage() {
         )}
 
         {admin && (
-          <Disclosure summary="Add a person" open={onlyYou}>
+          <Disclosure summary="Add a person" open={onlyYou} primary>
             <div id={ADD_ANCHOR} className="scroll-mt-4">
               <AddUserForm roles={ROLES} minPassword={MIN_PASSWORD_LENGTH} />
             </div>

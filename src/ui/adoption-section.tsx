@@ -25,7 +25,7 @@ export function AdoptionSection({ state, history, changeCount, version, mayEdit 
             {state.withdrawn ? `The adoption recorded on ${state.withdrawn.at} was withdrawn.` : "No partner has recorded that this firm has reviewed and adopted this methodology."} It is not adopted for this firm.
           </p>
           {mayEdit ? (
-            <Disclosure summary="Record adoption for this firm">
+            <Disclosure summary="Record adoption for this firm" primary>
               <AdoptForm version={version} changeCount={changeCount} />
             </Disclosure>
           ) : (
