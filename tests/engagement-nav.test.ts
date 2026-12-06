@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaCrumbs, groupOfTab, NAV_COOKIE, NAV_GROUPS, openGroups, parseOpenGroups, scheduleCrumbs, sectionHref, serializeOpenGroups, stripScrollLeft, tabForPath } from "../src/ui/engagement-nav";
+import { areaCrumbs, groupOfTab, NAV_COOKIE, NAV_GROUPS, openGroups, parseOpenGroups, scheduleCrumbs, sectionHref, serializeOpenGroups, stripScrollLeft, tabForPath, visibleNavGroups } from "../src/ui/engagement-nav";
 
 const labels = (id: string) => NAV_GROUPS.find((g) => g.id === id)!.items.map((i) => i.label);
 
@@ -150,5 +150,37 @@ describe("which groups of sections are open", () => {
   it("uses a cookie name and a value that are safe in a cookie", () => {
     expect(NAV_COOKIE).toBe("lf_nav");
     expect(serializeOpenGroups(NAV_GROUPS.map((g) => g.id))).toMatch(/^[a-z.]+$/);
+  });
+});
+
+describe("visibleNavGroups (the menu, with the audit on or off)", () => {
+  const keys = (groups: ReturnType<typeof visibleNavGroups>) => groups.flatMap((g) => g.items.map((i) => i.key));
+  const all = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key as string));
+
+  it("is NAV_GROUPS as it is while the audit is on, whoever is looking", () => {
+    for (const canTurnAuditOn of [true, false]) expect(keys(visibleNavGroups({ auditOn: true, canTurnAuditOn, current: "home" }))).toEqual(all);
+  });
+
+  it("leaves out the pages that show only a notice while the audit is off, and keeps the useful ones", () => {
+    const shown = keys(visibleNavGroups({ auditOn: false, canTurnAuditOn: false, current: "home" }));
+    for (const gone of ["confirmations", "journaltesting", "letters", "report"]) expect(shown).not.toContain(gone);
+    for (const kept of ["audit", "questionnaire", "analytics", "requests", "team", "tb", "leadsheets", "journals", "papers", "index", "statements", "review"]) expect(shown).toContain(kept);
+  });
+
+  it("always lists the page the person is on, even a hidden one", () => {
+    expect(keys(visibleNavGroups({ auditOn: false, canTurnAuditOn: false, current: "letters" }))).toContain("letters");
+    expect(keys(visibleNavGroups({ auditOn: false, canTurnAuditOn: false, current: "letters" }))).not.toContain("report");
+  });
+
+  it("calls the Planning entry Turn the audit on for someone who may turn it on, Planning for anyone else", () => {
+    const label = (canTurnAuditOn: boolean) => visibleNavGroups({ auditOn: false, canTurnAuditOn, current: "home" }).flatMap((g) => g.items).find((i) => i.key === "audit")!.label;
+    expect(label(true)).toBe("Turn the audit on");
+    expect(label(false)).toBe("Planning");
+    expect(visibleNavGroups({ auditOn: true, canTurnAuditOn: true, current: "home" }).flatMap((g) => g.items).find((i) => i.key === "audit")!.label).toBe("Planning");
+  });
+
+  it("does not change NAV_GROUPS", () => {
+    visibleNavGroups({ auditOn: false, canTurnAuditOn: true, current: "home" });
+    expect(NAV_GROUPS.find((g) => g.id === "audit")!.items[0].label).toBe("Planning");
   });
 });

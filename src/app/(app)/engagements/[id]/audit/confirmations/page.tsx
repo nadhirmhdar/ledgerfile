@@ -45,6 +45,7 @@ import {
   confirmationResults,
   confirmationsSentence,
   filterConfirmations,
+  mayWithdrawPreparation,
   nextAction,
   SELF_REVIEW_NOTE,
   parseConfirmationSearch,
@@ -596,7 +597,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
                                             </Button>
                                           </ActionForm>
                                         )}
-                                        {editable && c.preparedByName && (
+                                        {editable && c.preparedByName && mayWithdrawPreparation(session.role, c.viewerWorkedOnIt) && (
                                           <ActionForm action={unprepareConfirmationAction} fields={{ confirmationId: c.id }}>
                                             <Button variant="secondary" size="sm">
                                               Withdraw preparation

@@ -1,4 +1,5 @@
-import { canReview, type Role } from "../domain/signoff";
+import { AREA_BY_CODE, CHECKLIST_BY_CODE } from "../domain/audit";
+import { canLock, canReview, type Role } from "../domain/signoff";
 import type { Tone } from "./status";
 
 /**
@@ -107,4 +108,21 @@ export function procedureControls(p: ProcedureLike, c: ControlsInput): Controls 
     attach: live,
     canRemove: (uploadedBy) => live && (uploadedBy === c.userId || canReview(c.role)),
   };
+}
+
+/**
+ * Whether this role is offered "Mark completed" on a procedure. The server (updateProcedure) refuses a Partner sign-off step to anyone who is not
+ * a partner (needsPartner and canLock), whatever else is true; every other procedure may be completed by anyone.
+ */
+export const mayComplete = (p: { partnerStep: boolean }, role: Role): boolean => !p.partnerStep || canLock(role);
+
+/**
+ * Whether this role is offered "Not applicable" on a procedure. The server refuses a preparer for a significant-risk procedure (its tier, or an
+ * area whose risk is fixed at significant) and for a step of a required checklist (one that is not optional); a reviewer or partner may set any aside.
+ */
+export function mayMarkNotApplicable(p: { tier: string; areaCode: string }, role: Role): boolean {
+  if (canReview(role)) return true;
+  const significant = p.tier === "significant" || AREA_BY_CODE.get(p.areaCode)?.fixedRisk === "significant";
+  const checklist = CHECKLIST_BY_CODE.get(p.areaCode);
+  return !significant && !(checklist && !checklist.optional);
 }

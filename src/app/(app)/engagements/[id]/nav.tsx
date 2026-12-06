@@ -1,6 +1,10 @@
 import { cookies } from "next/headers";
 import { Callout } from "../../../../ui/feedback";
-import { NAV_COOKIE, openGroups, type EngagementTab } from "../../../../ui/engagement-nav";
+import { getDb, withFirm } from "@/server/db";
+import { getSession } from "@/server/session";
+import { isEnabled } from "@/server/audit";
+import { canReview } from "@/domain/signoff";
+import { NAV_COOKIE, openGroups, visibleNavGroups, type EngagementTab } from "../../../../ui/engagement-nav";
 import { EngagementSections } from "./sections";
 
 export type { EngagementTab };
@@ -12,6 +16,11 @@ export type { EngagementTab };
  */
 export async function EngagementNav({ id, current, status, archived = false }: { id: string; current: EngagementTab; status: string; archived?: boolean }) {
   const locked = status !== "open";
+  // "Turn the audit on" is offered only where the planning page offers its button: an open engagement (a locked or archived one has no button).
+  // The menu reads the audit setting and the person's role itself, so no page has to pass them: it leaves out the pages that show only a notice while the audit is off.
+  const session = await getSession();
+  const auditOn = await withFirm(await getDb(), session.firmId, (tx) => isEnabled(tx, id));
+  const groups = visibleNavGroups({ auditOn, canTurnAuditOn: canReview(session.role) && !locked && !archived, current });
   const initialOpen = openGroups(current, (await cookies()).get(NAV_COOKIE)?.value);
   return (
     <>
@@ -22,7 +31,7 @@ export async function EngagementNav({ id, current, status, archived = false }: {
       )}
       <div className="mt-4 lg:absolute lg:inset-y-0 lg:left-0 lg:mt-0 lg:w-52 lg:pt-8">
         <div className="lg:sticky lg:top-4">
-          <EngagementSections key={current} id={id} current={current} initialOpen={initialOpen} />
+          <EngagementSections key={current} id={id} current={current} initialOpen={initialOpen} groups={groups} />
         </div>
       </div>
     </>

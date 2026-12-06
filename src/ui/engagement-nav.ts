@@ -130,3 +130,45 @@ export const serializeOpenGroups = (ids: Iterable<string>): string => {
 export function openGroups(current: EngagementTab, cookie: string | null | undefined): string[] {
   return GROUP_IDS.filter((id) => id === groupOfTab(current) || parseOpenGroups(cookie).includes(id));
 }
+
+// --- Which sections the menu lists -----------------------------------------------------------------------------------------------------
+
+/** What the menu needs to know to leave out pages for a feature that is off. */
+export interface NavState {
+  /** Whether the engagement is being audited. */
+  auditOn: boolean;
+  /** Whether this person may turn the audit on: the same rule as the button on the planning page (canReview). */
+  canTurnAuditOn: boolean;
+  /** The page the person is on: always listed, even when it would be hidden. */
+  current: EngagementTab;
+}
+
+/**
+ * Pages that show only a "not audited" notice while the audit is off, so the menu leaves them out until it is on. They still open at their
+ * address. Pages that are useful without the audit stay: the questionnaire (its answers and suggestions are readable), analytical review,
+ * client requests, and everything under Set up, File and Review.
+ */
+export const AUDIT_ONLY_TABS: readonly EngagementTab[] = ["confirmations", "journaltesting", "letters", "report"];
+
+export interface NavGroup {
+  id: string;
+  title: string;
+  items: { key: EngagementTab; label: string; path: string }[];
+}
+
+/**
+ * The groups the menu draws. With the audit on this is NAV_GROUPS as it is. With the audit off the pages that show only a notice are left out
+ * (the page the person is on stays), and the Planning entry reads "Turn the audit on" for someone who may do that. A group left with nothing is dropped.
+ */
+export function visibleNavGroups(state: NavState): NavGroup[] {
+  const groups: NavGroup[] = NAV_GROUPS.map((g) => ({ id: g.id, title: g.title, items: g.items.map((i) => ({ key: i.key as EngagementTab, label: i.label as string, path: i.path as string })) }));
+  if (state.auditOn) return groups;
+  return groups
+    .map((g) => ({
+      ...g,
+      items: g.items
+        .filter((i) => i.key === state.current || !AUDIT_ONLY_TABS.includes(i.key))
+        .map((i) => (i.key === "audit" && state.canTurnAuditOn ? { ...i, label: "Turn the audit on" } : i)),
+    }))
+    .filter((g) => g.items.length > 0);
+}
