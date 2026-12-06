@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
 import * as repo from "@/server/repo";
+import { loadFirstRunState } from "@/server/first-run";
 import { listEngagementTeams } from "@/server/engagement-team";
 import { NOT_ASSIGNED } from "@/domain/my-work";
 import { NewClientForm, NewEngagementForm } from "@/app/forms";
@@ -11,6 +13,8 @@ import { EngagementsHeader } from "@/ui/create-panels";
 import { LinkButton } from "@/ui/button";
 import { homeEmpty, LAST_YEARS_FILE, lastYearsFile } from "@/ui/empty-states";
 import { EmptyState } from "@/ui/feedback";
+import { firstRunCookie, showBringBack, showChecklist } from "@/ui/first-run";
+import { BringBackChecklist, FirstRunChecklist } from "@/ui/first-run-checklist";
 import { Table, TCell, THead, TRow } from "@/ui/table";
 import { count } from "@/ui/text";
 
@@ -19,10 +23,11 @@ export const dynamic = "force-dynamic";
 export default async function Home({ searchParams }: { searchParams: Promise<{ mine?: string | string[] }> }) {
   const session = await getSession();
   const mineOnly = (await searchParams).mine === "1";
-  const { clients, all, teams } = await withFirm(await getDb(), session.firmId, async (tx) => ({
+  const { clients, all, teams, firstRun } = await withFirm(await getDb(), session.firmId, async (tx) => ({
     clients: await repo.listClients(tx),
     all: await repo.listEngagements(tx),
     teams: await listEngagementTeams(tx),
+    firstRun: await loadFirstRunState(tx, session.role),
   }));
   const isMine = (id: string) => [teams.get(id)?.preparer, teams.get(id)?.reviewer, teams.get(id)?.partner].some((p) => p?.id === session.userId);
   const engagements = mineOnly ? all.filter((e) => isMine(e.id)) : all;
@@ -30,6 +35,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
   const mayCreateEngagement = canCreateEngagement(session.role);
   const mayCreateClient = canCreateClient(session.role);
   const open = engagements.filter((e) => e.status === "open").length;
+  const dismissed = (await cookies()).get(firstRunCookie(session.userId))?.value === "1";
   const empty = homeEmpty({ mayCreateEngagement, mayCreateClient, clientCount: clients.length });
 
   return (
@@ -41,6 +47,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
         importHref={mayCreateClient ? "/clients/import" : undefined}
         rollForwardHref={mayCreateEngagement && engagements.length > 0 ? "/engagements/roll-forward" : undefined}
       />
+
+      {showChecklist(firstRun, dismissed) && <FirstRunChecklist state={firstRun} />}
+      {showBringBack(firstRun, dismissed) && <BringBackChecklist />}
 
       <section aria-label="Engagement list" className="mt-6">
         {all.length > 0 && (

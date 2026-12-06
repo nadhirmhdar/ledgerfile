@@ -10,6 +10,13 @@ async function parsed(file: string) {
   return parseTrialBalance(await readGrid(file, buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer));
 }
 
+/** The source without its comment lines. */
+const code = (f: string) =>
+  readFileSync(f, "utf8")
+    .split("\n")
+    .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+    .join("\n");
+
 describe("the sample trial balances in src/server/sample-data.ts", () => {
   it("equal what the two workbooks in samples/ parse to, so the module and the files cannot drift", async () => {
     const a = await parsed("falcon-tb-2024.xlsx");
@@ -19,10 +26,7 @@ describe("the sample trial balances in src/server/sample-data.ts", () => {
     expect(SAMPLE_TB_2024).toEqual(a.accounts);
     expect(SAMPLE_TB_2025).toEqual(b.accounts);
   });
-  it("is not read from disk at run time: the module imports nothing that reads files", () => {
-    const code = (f: string) => readFileSync(f, "utf8").split("
-").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*") && !l.trim().startsWith("/**")).join("
-");
+  it("is not read from disk at run time: neither module imports anything that reads files", () => {
     for (const f of ["src/server/sample-data.ts", "src/server/sample-engagement.ts"]) expect(code(f), f).not.toMatch(/node:fs|from "fs"|readFileSync|readGrid|samples\//);
   });
 });

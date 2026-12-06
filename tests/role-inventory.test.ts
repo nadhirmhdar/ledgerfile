@@ -5,6 +5,7 @@ import { canCreateClient, canCreateEngagement, canDeleteJournal, canEditNotes } 
 import { canEditMethodology } from "../src/ui/methodology-view";
 import { canEditPlanningSettings } from "../src/ui/planning-view";
 import { canManageFirm } from "../src/ui/branding-view";
+import { mayAddSample } from "../src/ui/first-run";
 
 /**
  * UX slice 6, owner decision D4: the inventory. Every control that calls a server action, the check the SERVER makes, the condition the PAGE uses
@@ -69,6 +70,7 @@ const rows: Row[] = [
   // Firm level
   { page: "Engagements", control: "New engagement", action: "createEngagementAction", server: "repo.ts: canCreateEngagement", file: "src/app/(app)/page.tsx", shows: /canCreateEngagement\(/, sees: canCreateEngagement, gated: true },
   { page: "Engagements", control: "New client / Import clients", action: "createClientAction", server: "repo.ts: canCreateClient", file: "src/app/(app)/page.tsx", shows: /canCreateClient\(/, sees: canCreateClient, gated: true },
+  { page: "Engagements", control: "Add a sample engagement (first-run checklist)", action: "addSampleEngagementAction", server: "repo.ts: createClient canCreateClient and createEngagement canCreateEngagement; the import and the mapping approval have no role test", file: "src/ui/first-run.ts", shows: /canCreateClient\(role\) && canCreateEngagement\(role\)/, sees: mayAddSample, gated: true },
   { page: "Clients", control: "Edit a client", action: "updateClientAction", server: "clients.ts: canCreateClient", file: "src/app/(app)/clients/[id]/page.tsx", shows: /canCreateClient\(/, sees: canCreateClient, gated: true },
   { page: "Firm", control: "Details, logo, retention period", action: "saveBrandingAction", server: "branding.ts / retention.ts: requireAdmin", file: "src/app/(app)/firm/page.tsx", shows: /admin = session\.role === "admin"/, sees: canManageFirm, gated: true },
   { page: "Planning settings", control: "Save / reset", action: "updatePlanningSettingsAction", server: "planning.ts: canLock", file: "src/app/(app)/firm/planning/page.tsx", shows: /canEditPlanningSettings\(/, sees: canEditPlanningSettings, gated: true },
