@@ -99,7 +99,8 @@ export interface PlanningStep {
   who: Who;
   /** Set when the person looking cannot do it. */
   waiting: string | null;
-  anchor: string;
+  /** The id of the section this step is about (no hash); links to it are built with planningHref. */
+  anchorName: string;
 }
 
 export function planningSteps(i: PlanningInput): PlanningStep[] {
@@ -118,7 +119,7 @@ export function planningSteps(i: PlanningInput): PlanningStep[] {
       detail: null,
       who: "reviewer",
       waiting: wait("reviewer", mState),
-      anchor: "#materiality",
+      anchorName: "materiality",
     },
     {
       key: "risk",
@@ -128,7 +129,7 @@ export function planningSteps(i: PlanningInput): PlanningStep[] {
       detail: null,
       who: "reviewer",
       waiting: wait("reviewer", rState),
-      anchor: "#areas",
+      anchorName: "areas",
     },
     {
       key: "approval",
@@ -139,7 +140,7 @@ export function planningSteps(i: PlanningInput): PlanningStep[] {
       who: "partner",
       // Nothing waits on a partner until the assessment is ready for approval.
       waiting: i.approvalNotReady ? null : wait("partner", aState),
-      anchor: "#approval",
+      anchorName: "approval",
     },
   ];
 }
