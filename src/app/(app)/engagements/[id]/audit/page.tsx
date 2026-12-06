@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
 import * as repo from "@/server/repo";
@@ -17,7 +18,7 @@ import { Card, PageHeader, EngagementFacts } from "@/ui/layout";
 import { getApprovals } from "@/server/partner-approvals";
 import { PartnerApprovalsSection } from "@/ui/partner-approvals-section";
 import { canLock } from "@/domain/signoff";
-import { approvalView, mayDo, planningSentence } from "@/ui/audit-view";
+import { approvalView, mayDo, planningSentence, planningSteps } from "@/ui/audit-view";
 import { count } from "@/ui/text";
 import { getAdoption } from "@/server/methodology-adoption";
 import { adoptionLine } from "@/domain/methodology-adoption";
@@ -25,7 +26,11 @@ import { MethodologyLabel } from "@/ui/methodology-label";
 import { EngagementNav } from "../nav";
 import { listAreaAssignments } from "@/server/area-assignments";
 import { getEngagementTeam } from "@/server/engagement-team";
-import { PlanningStepsSection } from "@/ui/planning-sections/planning-steps-section";
+import { ProgrammesSection } from "@/ui/planning-sections/programmes-section";
+import { PlanningNav, PlanningNext } from "@/ui/planning-nav";
+import { PlanningAnchorFallback } from "@/ui/planning-anchor-fallback";
+import { defaultPlanningStep, parseStep, planningHref, planningNavItems } from "@/ui/planning-steps";
+import { isCurrent } from "@/domain/partner-approvals";
 import { MaterialitySection } from "@/ui/planning-sections/materiality-section";
 import { AssistantSection } from "@/ui/planning-sections/assistant-section";
 import { AreasSection } from "@/ui/planning-sections/areas-section";
@@ -38,8 +43,9 @@ import type { PlanningCtx } from "@/ui/planning-sections/context";
 
 export const dynamic = "force-dynamic";
 
-export default async function AuditPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AuditPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ step?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const session = await getSession();
@@ -86,6 +92,20 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
   };
   const approvalShown = approvalView({ state: approval.state, notReady: approval.notReady, open, role: session.role });
   const inputCls = `${ctl}`;
+  // The page shows one of four steps, named in the address. A bare address or an unknown step is sent to the step the person should be on (never
+  // resolved in place: a save on the bare address would otherwise re-draw on the next step and lose its own message).
+  const showSteps = overview.areas.length > 0 && overview.enabled;
+  const steps = planningSteps(planning);
+  const step = parseStep(sp.step);
+  if (showSteps && !step) redirect(`${base}/audit?step=${defaultPlanningStep(steps)}`);
+  const navItems = planningNavItems({
+    steps,
+    checklistsDone: overview.checklists.reduce((n, x) => n + x.completed, 0),
+    checklistsTotal: overview.checklists.reduce((n, x) => n + x.steps, 0),
+    riskApprovalCurrent: approval.state === "current",
+    approvalsCurrent: [approvals.acceptance, approvals.planning].filter(isCurrent).length,
+    approvalsTotal: 2,
+  });
   const c: PlanningCtx = { id, base, session, engagement, overview, planned, significance, revenue, areaTeams, team, approvals, open, reviewer, approval, m, guide, guideWarnings, assertionLabel, levelLabel, areasAssessed, sigBadge, planning, approvalShown, inputCls };
 
   return (
@@ -142,31 +162,53 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
               </Callout>
             )}
 
-            <PlanningStepsSection c={c} />
+            <PlanningNav base={base} items={navItems} current={step ?? "materiality"} />
+            <PlanningAnchorFallback />
 
-            <PartnerApprovalsSection
-              engagementId={id}
-              approvals={approvals}
-              partnerAssigned={!!team?.partner}
-              isPartner={team?.partner?.id === session.userId && canLock(session.role)}
-              open={open}
-            />
+            {step === "materiality" && (
+              <>
+                <MaterialitySection c={c} />
+                <AssistantSection c={c} />
+              </>
+            )}
 
-            <MaterialitySection c={c} />
+            {step === "risks" && (
+              <>
+                <AreasSection c={c} />
+                <p className="text-sm text-ink-muted">
+                  The{" "}
+                  <Link href={planningHref(base, "planning-assistant")} className="font-medium text-accent underline underline-offset-2">
+                    planning assistant
+                  </Link>{" "}
+                  is on the Materiality step, with the figures behind its suggestions. A suggestion for an area&apos;s ratings is also under that area&apos;s ratings.
+                </p>
+              </>
+            )}
 
-            <AssistantSection c={c} />
+            {step === "programmes" && (
+              <>
+                <ChecklistsSection c={c} />
+                <ProgrammesSection c={c} />
+              </>
+            )}
 
-            <AreasSection c={c} />
+            {step === "approval" && (
+              <>
+                <PartnerApprovalsSection
+                  engagementId={id}
+                  approvals={approvals}
+                  partnerAssigned={!!team?.partner}
+                  isPartner={team?.partner?.id === session.userId && canLock(session.role)}
+                  open={open}
+                />
+                <ApprovalSection c={c} />
+                <MisstatementsSection c={c} />
+                <OtherWorkSection c={c} />
+                <AuditSettingSection c={c} />
+              </>
+            )}
 
-            <ApprovalSection c={c} />
-
-            <ChecklistsSection c={c} />
-
-            <MisstatementsSection c={c} />
-
-            <OtherWorkSection c={c} />
-
-            <AuditSettingSection c={c} />
+            {step && <PlanningNext base={base} current={step} />}
           </>
         )}
 

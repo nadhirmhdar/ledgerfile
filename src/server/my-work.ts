@@ -7,6 +7,7 @@ import { listApprovals } from "./partner-approvals";
 import { APPROVAL_KINDS, APPROVAL_LABEL, isCurrent } from "../domain/partner-approvals";
 import { reportDueState, isShownDue, dueWords, sortGroups, SLOT_LABEL, type WorkGroup, type WorkLine } from "../domain/my-work";
 import { count } from "../ui/text";
+import { planningHref } from "../ui/planning-steps";
 
 /**
  * What waits for one person, across the firm's open engagements. One query for the engagements and one for each kind of work, each over
@@ -184,7 +185,7 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
     // The engagement partner's approval of acceptance and planning, on an audited engagement (missing or stale).
     if (asPartner && e.audited) {
       for (const kind of APPROVAL_KINDS) {
-        if (!isCurrent(approvalsOf.get(e.id)?.[kind] ?? null)) add({ slug: `approve-${kind}`, kind: "approve", label: `${APPROVAL_LABEL[kind]} not approved`, count: 1, href: `${base}/audit#partner-approvals` });
+        if (!isCurrent(approvalsOf.get(e.id)?.[kind] ?? null)) add({ slug: `approve-${kind}`, kind: "approve", label: `${APPROVAL_LABEL[kind]} not approved`, count: 1, href: planningHref(base, "partner-approvals") });
       }
     }
 

@@ -13,6 +13,7 @@ import { Callout } from "@/ui/feedback";
 import { Card, PageHeader, EngagementFacts } from "@/ui/layout";
 import { decisionSentence, DOWNLOAD_BEFORE, DOWNLOAD_NOTE, misstatementPill, noticeBody, NOTICE_TITLE, opinionBadge, opinionReadOnlyReason } from "@/ui/opinion-view";
 import { Field, Input } from "@/ui/form";
+import { planningHref } from "@/ui/planning-steps";
 import { EngagementNav } from "../../nav";
 import { OpinionForm } from "./opinion-form";
 
@@ -69,7 +70,7 @@ export default async function AuditorsReportPage({ params }: { params: Promise<{
                 <p className="flex flex-wrap items-center gap-2">
                   <Badge tone={mis.tone}>{mis.label}</Badge>
                   <span>{mis.sentence}</span>{" "}
-                  <Link href={`${base}#misstatements`} className="text-accent hover:underline">
+                  <Link href={planningHref(base, "misstatements")} className="text-accent hover:underline">
                     Planning, misstatements
                   </Link>
                 </p>

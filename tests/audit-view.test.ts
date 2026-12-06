@@ -85,7 +85,7 @@ describe("planning steps", () => {
     expect(stepTone(step({ ...base, role: "preparer" }, "materiality"))).toBe("neutral");
   });
   it("links each step to its section", () => {
-    expect(planningSteps(base).map((s) => s.anchor)).toEqual(["#materiality", "#areas", "#approval"]);
+    expect(planningSteps(base).map((s) => s.anchorName)).toEqual(["materiality", "areas", "approval"]);
   });
   it("knows who may do what", () => {
     expect(mayDo("preparer", "reviewer")).toBe(false);

@@ -10,6 +10,7 @@ export function ChecklistsSection({ c }: { c: PlanningCtx }) {
   return (
     <Section
       title="Checklists"
+      id="checklists"
       description="Every step applies to every audit, except in the checklists marked optional. Only a reviewer or partner can mark a required step not applicable, and only a partner can complete a partner's sign-off step."
     >
       <div className="space-y-3">
@@ -29,7 +30,7 @@ export function ChecklistsSection({ c }: { c: PlanningCtx }) {
                 <span className="text-ink-muted">No checklist is loaded for this stage. Checklists load when the audit is turned on.</span>
               </p>
             );
-          }
+ }
           return (
             <details key={stage.code} open={active} className="rounded-lg border border-border bg-surface shadow-card">
               <summary className="flex min-h-12 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 font-semibold">
@@ -55,15 +56,15 @@ export function ChecklistsSection({ c }: { c: PlanningCtx }) {
                             </span>
                             {pill && <Badge tone={pill.tone}>{pill.label}</Badge>}
                           </span>
-                        }
+ }
                       />
                     );
-                  })}
+ })}
                 </ListRows>
               </div>
             </details>
           );
-        })}
+ })}
       </div>
     </Section>
   );
