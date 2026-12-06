@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDownIcon } from "../../../../ui/icons";
-import { NAV_COOKIE, NAV_GROUPS, sectionHref, serializeOpenGroups, type EngagementTab } from "../../../../ui/engagement-nav";
+import { NAV_COOKIE, sectionHref, serializeOpenGroups, visibleNavGroups, type EngagementTab, type NavGroup } from "../../../../ui/engagement-nav";
 import { StripScroll } from "../../../../ui/strip-scroll";
 
 const linkClass = (active: boolean) =>
@@ -25,7 +25,7 @@ function remember(open: string[]): void {
  * hidden (not in the tab order). `initialOpen` comes from the server, from the cookie and the current page, so the first render is the one the user
  * left. Below lg the strip is flat and always shows every section (collapsing a sideways strip would put sections behind two taps).
  */
-export function EngagementSections({ id, current, initialOpen }: { id: string; current: EngagementTab; initialOpen: string[] }) {
+export function EngagementSections({ id, current, initialOpen, groups = visibleNavGroups({ auditOn: true, canTurnAuditOn: true, current }) }: { id: string; current: EngagementTab; initialOpen: string[]; groups?: NavGroup[] }) {
   const [open, setOpen] = useState<string[]>(initialOpen);
   const toggle = (group: string) => {
     const next = open.includes(group) ? open.filter((g) => g !== group) : [...open, group];
@@ -36,7 +36,7 @@ export function EngagementSections({ id, current, initialOpen }: { id: string; c
     <>
       {/* The sidebar, from lg. */}
       <nav aria-label="Engagement sections" className="hidden lg:flex lg:flex-col lg:gap-1">
-        {NAV_GROUPS.map((g) => {
+        {groups.map((g) => {
           const isOpen = open.includes(g.id);
           const heading = `nav-group-${g.id}`;
           const list = `nav-list-${g.id}`;
@@ -69,7 +69,7 @@ export function EngagementSections({ id, current, initialOpen }: { id: string; c
       </nav>
       {/* The strip below lg: flat, every section, scrolling sideways. */}
       <nav id="engagement-sections" aria-label="Engagement sections" className="-mx-4 flex gap-4 overflow-x-auto border-b border-border px-4 lg:hidden">
-        {NAV_GROUPS.map((g) => (
+        {groups.map((g) => (
           <ul key={g.id} aria-label={g.title} className="flex shrink-0 items-center gap-1">
             {g.items.map((t) => (
               <li key={t.key}>
