@@ -62,6 +62,13 @@ describe("who gets a link or a button, and who reads who does it", () => {
     expect(item(fresh("reviewer"), "engagement").note).toBe("Choose New engagement at the top of this page.");
     expect(item(fresh("preparer"), "sample").note).toBe("A partner or the administrator can add it.");
   });
+  it("a reviewer and a preparer get no link on the team or the defaults step", () => {
+    for (const role of ["reviewer", "preparer"] as Role[]) {
+      expect(item(fresh(role), "team").href, role).toBeNull();
+      expect(item(fresh(role), "defaults").href, role).toBeNull();
+    }
+    expect(item(fresh("partner"), "defaults").href).toBe("/firm");
+  });
   it("there is no sample button once the sample is there", () => {
     expect(item(fresh("admin", { sampleExists: true }), "sample").button).toBeNull();
   });

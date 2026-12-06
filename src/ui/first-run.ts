@@ -1,5 +1,7 @@
 import { canCreateClient, canCreateEngagement } from "../domain/permissions";
 import type { Role } from "../domain/signoff";
+import { canManageFirm } from "./branding-view";
+import { canEditPlanningSettings } from "./planning-view";
 
 /**
  * The first-run checklist on the Engagements home (owner decision D7): five steps, each with a state worked out from what the firm already has,
@@ -42,26 +44,27 @@ export const SAMPLE_STAYS = "This adds an invented client with two engagements t
 export const firstRunCookie = (userId: string): string => `lf_firstrun_${userId}`;
 
 export function firstRunItems(s: FirstRunState): FirstRunItem[] {
-  const admin = s.role === "admin";
-  const partner = s.role === "partner" || admin;
+  // The same named predicates the pages and the server use: managing the firm's people and details is the administrator's, planning settings a partner's.
+  const mayManage = canManageFirm(s.role);
+  const mayDefaults = mayManage || canEditPlanningSettings(s.role);
   return [
     {
       key: "team",
       title: "Add your team",
       done: s.activePeople > 1,
       optional: false,
-      href: admin ? "/team" : null,
+      href: mayManage ? "/team" : null,
       button: null,
-      note: admin ? "Add the preparers, reviewers and partners who will work in LedgerFile." : "The administrator adds people to the firm.",
+      note: mayManage ? "Add the preparers, reviewers and partners who will work in LedgerFile." : "The administrator adds people to the firm.",
     },
     {
       key: "defaults",
       title: "Set your firm's defaults",
       done: s.defaultsSaved,
       optional: false,
-      href: partner ? "/firm" : null,
+      href: mayDefaults ? "/firm" : null,
       button: null,
-      note: partner ? "Your firm's details for reports, and the planning settings every engagement starts from." : "The administrator or a partner sets the firm's details and planning settings.",
+      note: mayDefaults ? "Your firm's details for reports, and the planning settings every engagement starts from." : "The administrator or a partner sets the firm's details and planning settings.",
     },
     {
       key: "clients",
