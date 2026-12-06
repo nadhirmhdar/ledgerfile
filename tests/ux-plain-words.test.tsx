@@ -61,7 +61,7 @@ describe("the glossary", () => {
   });
 
   it("puts every term except the one for the engagements list on an engagement page", () => {
-    const placed = new Set(SRC.filter((f) => /engagements|ui[\\/](planning-assistant|eq-review)/.test(f)).flatMap(hintsIn));
+    const placed = new Set(SRC.filter((f) => /engagements|ui[\\/](planning-assistant|planning-sections|eq-review)/.test(f)).flatMap(hintsIn));
     for (const id of TERM_IDS) if (id !== "roll-forward") expect(placed.has(id), id).toBe(true);
   });
 
