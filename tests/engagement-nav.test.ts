@@ -181,6 +181,6 @@ describe("visibleNavGroups (the menu, with the audit on or off)", () => {
 
   it("does not change NAV_GROUPS", () => {
     visibleNavGroups({ auditOn: false, canTurnAuditOn: true, current: "home" });
-    expect(NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === "audit")!.label).toBe("Planning");
+    expect(NAV_GROUPS.find((g) => g.id === "audit")!.items[0].label).toBe("Planning");
   });
 });
