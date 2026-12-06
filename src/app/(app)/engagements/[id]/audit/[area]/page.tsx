@@ -33,7 +33,7 @@ import { Callout, EmptyState, ProgressBar } from "@/ui/feedback";
 import { Card, ListRow, ListRows, PageHeader, Section, EngagementFacts } from "@/ui/layout";
 import { count } from "@/ui/text";
 import { coveredInQuestionnaire } from "@/domain/planning-questions";
-import { filterProcedures, parseProcedureShow, procedureControls, procedureResults, reviewPill, workPill, type ProcedureShow } from "@/ui/procedure-view";
+import { filterProcedures, mayComplete, mayMarkNotApplicable, parseProcedureShow, procedureControls, procedureResults, reviewPill, workPill, type ProcedureShow } from "@/ui/procedure-view";
 import { areaCrumbs } from "@/ui/engagement-nav";
 import { EngagementNav } from "../../nav";
 import { AreaAssignees } from "@/ui/area-assignees";
@@ -414,17 +414,23 @@ export default async function ProgrammePage({ params, searchParams }: { params: 
                                 </label>
                               </div>
                               <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <Button name="status" value="done" variant="primary">
-                                  Mark completed
-                                </Button>
+                                {mayComplete(p, session.role) ? (
+                                  <Button name="status" value="done" variant="primary">
+                                    Mark completed
+                                  </Button>
+                                ) : (
+                                  <span className="text-sm text-ink-muted">A partner completes this step.</span>
+                                )}
                                 <Button name="status" value="open" variant="secondary">
                                   Save without completing
                                 </Button>
-                                <span className="sm:ml-6">
-                                  <Button name="status" value="na" variant="secondary">
-                                    Not applicable
-                                  </Button>
-                                </span>
+                                {mayMarkNotApplicable({ tier: p.tier, areaCode: area.code }, session.role) && (
+                                  <span className="sm:ml-6">
+                                    <Button name="status" value="na" variant="secondary">
+                                      Not applicable
+                                    </Button>
+                                  </span>
+                                )}
                               </div>
                             </ActionForm>
                           ) : (

@@ -9,7 +9,8 @@ import { canManageFirm } from "../src/ui/branding-view";
 /**
  * UX slice 6, owner decision D4: the inventory. Every control that calls a server action, the check the SERVER makes, the condition the PAGE uses
  * to show it today, and who therefore sees it. It is committed before anything is hidden, so it passes on main as it stands: a row marked
- * `gated: false` is a control the page shows to someone the server refuses. The slice then gates those rows and flips them here.
+ * `gated: false` is a control the page shows to someone the server refuses. Three were, on main (the two buttons on a procedure and "Withdraw preparation"
+ * on a confirmation); the slice gates them and this table now says so.
  *
  * `page` is a source file and `shows` a pattern that must be found in it (the table is tied to the code, not to memory). `sees` says which roles
  * see the control, worked out with the same pure function the server uses wherever there is one.
@@ -48,12 +49,12 @@ const rows: Row[] = [
   { page: "Planning", control: "Approve acceptance / planning", action: "partnerApproveAction", server: "partner-approvals.ts: the engagement partner, canLock", file: "src/ui/partner-approvals-section.tsx", shows: /open && isPartner/, sees: canLock, gated: true },
   { page: "Questionnaire", control: "Rebut / reinstate the revenue presumption", action: "rebutRevenuePresumptionAction", server: "planning-answers.ts: canLock", file: `${E}/audit/questionnaire/page.tsx`, shows: /mayDo\(session\.role, "partner"\)/, sees: canLock, gated: true },
   // Area page
-  { page: "Area", control: "Mark completed (a partner sign-off step)", action: "updateProcedureAction", server: "audit.ts updateProcedure: needsPartner(evidence) requires canLock", file: "src/ui/procedure-view.ts", shows: /^(?![\s\S]*mayComplete)/, sees: () => true, gated: false },
-  { page: "Area", control: "Not applicable (significant risk, required checklist step)", action: "updateProcedureAction", server: "audit.ts updateProcedure: needs canReview", file: "src/ui/procedure-view.ts", shows: /^(?![\s\S]*mayMarkNotApplicable)/, sees: () => true, gated: false },
+  { page: "Area", control: "Mark completed (a partner sign-off step)", action: "updateProcedureAction", server: "audit.ts updateProcedure: needsPartner(evidence) requires canLock", file: `${E}/audit/[area]/page.tsx`, shows: /mayComplete\(p, session\.role\)/, sees: canLock, gated: true },
+  { page: "Area", control: "Not applicable (significant risk, required checklist step)", action: "updateProcedureAction", server: "audit.ts updateProcedure: needs canReview", file: `${E}/audit/[area]/page.tsx`, shows: /mayMarkNotApplicable\(/, sees: canReview, gated: true },
   { page: "Area", control: "Review / withdraw review", action: "reviewProcedureAction", server: "audit.ts assertMayReview: canReview, not own work unless self-review", file: "src/ui/procedure-view.ts", shows: /canReview\(c\.role\)/, sees: canReview, gated: true },
   { page: "Area", control: "Own preparer and reviewer", action: "setAreaAssignmentAction", server: "area-assignments.ts: canLock", file: `${E}/audit/[area]/page.tsx`, shows: /open && canLock\(session\.role\)/, sees: canLock, gated: true },
   // Confirmations
-  { page: "Confirmations", control: "Withdraw preparation", action: "unprepareConfirmationAction", server: "confirmations.ts: the preparer, or canReview", file: `${E}/audit/confirmations/page.tsx`, shows: /^(?![\s\S]*mayWithdrawPreparation)/, sees: () => true, gated: false },
+  { page: "Confirmations", control: "Withdraw preparation", action: "unprepareConfirmationAction", server: "confirmations.ts: the preparer, or canReview", file: `${E}/audit/confirmations/page.tsx`, shows: /mayWithdrawPreparation\(session\.role/, sees: canReview, gated: true },
   { page: "Confirmations", control: "Withdraw review", action: "unreviewConfirmationAction", server: "confirmations.ts: canReview", file: `${E}/audit/confirmations/page.tsx`, shows: /reviewedByName && reviewer/, sees: canReview, gated: true },
   // Report, review
   { page: "Auditor's report", control: "Record / withdraw the opinion", action: "recordOpinionAction", server: "opinion.ts: canLock", file: "src/ui/opinion-view.ts", shows: /canLock\(/, sees: canLock, gated: true },
@@ -92,11 +93,7 @@ describe("the role inventory (what the pages show today)", () => {
     expect(seen(rows.find((r) => r.control === "New engagement")!)).toEqual(["reviewer", "partner", "admin"]);
   });
 
-  it("marks exactly the controls the page shows to roles the server refuses", () => {
-    expect(rows.filter((r) => !r.gated).map((r) => `${r.page}: ${r.control}`)).toEqual([
-      "Area: Mark completed (a partner sign-off step)",
-      "Area: Not applicable (significant risk, required checklist step)",
-      "Confirmations: Withdraw preparation",
-    ]);
+  it("has no control the page shows to a role the server refuses", () => {
+    expect(rows.filter((r) => !r.gated).map((r) => `${r.page}: ${r.control}`)).toEqual([]);
   });
 });

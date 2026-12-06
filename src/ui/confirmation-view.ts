@@ -207,3 +207,10 @@ export function nextAction(
   const reason = prepareBlocker({ sentOn: c.sentOn, reply: c.reply, reconciliation: c.reconciliation, alternativeProcedures: c.alternativeProcedures });
   return reason ? { kind: "add_work", reason } : { kind: "prepare" };
 }
+
+/**
+ * Whether this viewer is offered "Withdraw preparation". The server lets the person who prepared it, or any reviewer or partner. The page knows
+ * only whether the viewer worked on the confirmation (the preparer or a later contributor), so this shows it to every reviewer and to everyone
+ * who worked on it: never hidden from someone the server accepts, and hidden from the people who certainly did not prepare it.
+ */
+export const mayWithdrawPreparation = (role: Role, viewerWorkedOnIt: boolean): boolean => canReview(role) || viewerWorkedOnIt;
