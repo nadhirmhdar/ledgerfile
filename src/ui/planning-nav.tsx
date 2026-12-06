@@ -12,7 +12,8 @@ const STATE_WORD = { done: "Done", needs_attention: "Needs attention", todo: "No
 export function PlanningNav({ base, items, current }: { base: string; items: PlanningNavItem[]; current: PlanningStepKey }) {
   return (
     <nav aria-label="Planning steps" className="rounded-lg border border-border bg-surface shadow-card">
-      <ol className="flex overflow-x-auto sm:grid sm:grid-cols-4 sm:overflow-visible">
+      {/* relative: the screen-reader-only words inside are absolutely placed, and without a positioned ancestor they escape the scrolling box and widen the page on a phone */}
+      <ol className="relative flex overflow-x-auto sm:grid sm:grid-cols-4 sm:overflow-visible">
         {items.map((it, i) => {
           const here = it.key === current;
           return (
