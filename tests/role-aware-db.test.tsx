@@ -189,9 +189,9 @@ describe("role-aware screens", () => {
   });
 
   describe("the engagement menu", () => {
-    const menu = async (role: R, id: string, current: "audit" | "confirmations" | "letters" | "home") => {
+    const menu = async (role: R, id: string, current: "audit" | "confirmations" | "letters" | "home", status = "open") => {
       session = as(role);
-      return render((await import("../src/app/(app)/engagements/[id]/nav")).EngagementNav({ id, current, status: "open" }));
+      return render((await import("../src/app/(app)/engagements/[id]/nav")).EngagementNav({ id, current, status }));
     };
     const linksTo = (html: string, id: string, path: string) => html.includes(`href="/engagements/${id}${path}"`);
     it("audit on: every page is listed, as before", async () => {
@@ -208,6 +208,16 @@ describe("role-aware screens", () => {
       expect(await menu("partner", off, "home")).toContain("Turn the audit on");
       expect(await menu("admin", off, "home")).toContain("Turn the audit on");
       expect(await menu("preparer", off, "home")).not.toContain("Turn the audit on");
+    });
+    it("audit off and locked: the entry says Planning to everyone, because the planning page has no button on a locked engagement", async () => {
+      const locked = await engagement(false);
+      await inTx((tx) => tx.query("update engagements set status = 'locked' where id = $1", [locked]));
+      for (const role of ROLES) {
+        const html = await menu(role, locked, "home", "locked");
+        expect(html, role).not.toContain("Turn the audit on");
+        expect(linksTo(html, locked, "/audit"), role).toBe(true);
+      }
+      expect(await menu("reviewer", off, "home")).toContain("Turn the audit on");
     });
     it("audit off: the page you are on stays listed, and the hidden pages still open at their address", async () => {
       expect(linksTo(await menu("preparer", off, "letters"), off, "/audit/letters")).toBe(true);

@@ -16,10 +16,11 @@ export type { EngagementTab };
  */
 export async function EngagementNav({ id, current, status, archived = false }: { id: string; current: EngagementTab; status: string; archived?: boolean }) {
   const locked = status !== "open";
+  // "Turn the audit on" is offered only where the planning page offers its button: an open engagement (a locked or archived one has no button).
   // The menu reads the audit setting and the person's role itself, so no page has to pass them: it leaves out the pages that show only a notice while the audit is off.
   const session = await getSession();
   const auditOn = await withFirm(await getDb(), session.firmId, (tx) => isEnabled(tx, id));
-  const groups = visibleNavGroups({ auditOn, canTurnAuditOn: canReview(session.role), current });
+  const groups = visibleNavGroups({ auditOn, canTurnAuditOn: canReview(session.role) && !locked && !archived, current });
   const initialOpen = openGroups(current, (await cookies()).get(NAV_COOKIE)?.value);
   return (
     <>
