@@ -6,6 +6,7 @@ import { Wordmark } from "@/ui/auth-shell";
 import { ChevronDownIcon, UserIcon } from "@/ui/icons";
 import { roleLabel } from "@/ui/team-view";
 import { TopNav } from "@/ui/top-nav";
+import { QuickJump } from "@/ui/quick-jump-box";
 import { canManageFirm } from "@/ui/branding-view";
 import { canLock } from "@/domain/signoff";
 import { canEditMethodology } from "@/ui/methodology-view";
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Link>
             <TopNav admin={canManageFirm(session.role)} />
           </div>
+          <QuickJump />
           <details className="group relative self-center">
             <summary aria-label={session.name} className="inline-flex min-h-10 min-w-10 shrink-0 cursor-pointer justify-center list-none items-center gap-2 rounded-md px-2 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-accent-bright [&::-webkit-details-marker]:hidden">
               <UserIcon />
