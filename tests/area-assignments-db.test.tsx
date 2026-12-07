@@ -167,24 +167,24 @@ describe("My work follows the area's own person", () => {
     await schedule(id, y.code, "Y-1", false);
     // No overrides: the engagement preparer has everything, and nobody else is on the file.
     const before = groupOf(await work(prep), id);
-    expect(line(before, "prep-proc")?.count).toBe(total);
+    expect(line(before, "prep-check")?.count).toBe(total);
     expect(line(before, "prep-sched")?.count).toBe(2);
     expect(groupOf(await work(prep2), id)).toBeUndefined();
 
     await setArea(partner, id, x.code, prep2.userId, null);
     const owner = groupOf(await work(prep2), id);
-    expect(line(owner, "prep-proc")?.count).toBe(x.open);
-    expect(line(owner, "prep-proc")?.href).toBe(`/engagements/${id}/audit/${x.code}`);
+    expect(line(owner, "prep-check")?.count).toBe(x.open);
+    expect(line(owner, "prep-check")?.href).toBe(`/engagements/${id}/audit/${x.code}`);
     expect(line(owner, "prep-sched")?.count).toBe(1);
     expect(owner?.roles).toEqual(["Preparer"]);
     // The engagement-level items stay with the engagement's preparer; the area's own work moves.
     const rest = groupOf(await work(prep), id);
-    expect(line(rest, "prep-proc")?.count).toBe(total - x.open);
+    expect(line(rest, "prep-check")?.count).toBe(total - x.open);
     expect(line(rest, "prep-sched")?.count).toBe(1);
     // Clearing it puts everything back.
     await setArea(partner, id, x.code, null, null);
     expect(groupOf(await work(prep2), id)).toBeUndefined();
-    expect(line(groupOf(await work(prep), id), "prep-proc")?.count).toBe(total);
+    expect(line(groupOf(await work(prep), id), "prep-check")?.count).toBe(total);
   });
 
   it("the area reviewer gets that area's review work, the engagement reviewer does not, and the partner keeps all of it", async () => {
@@ -199,23 +199,23 @@ describe("My work follows the area's own person", () => {
     const nx = await count(x.code);
     const ny = await count(y.code);
     expect(nx + ny).toBeGreaterThan(0);
-    expect(line(groupOf(await work(rev), id), "rev-proc")?.count).toBeGreaterThanOrEqual(nx + ny);
-    const everything = line(groupOf(await work(rev), id), "rev-proc")!.count;
+    expect(line(groupOf(await work(rev), id), "rev-check")?.count).toBeGreaterThanOrEqual(nx + ny);
+    const everything = line(groupOf(await work(rev), id), "rev-check")!.count;
 
     await setArea(partner, id, x.code, null, rev2.userId);
     const owner = groupOf(await work(rev2), id);
-    expect(line(owner, "rev-proc")?.count).toBe(nx);
+    expect(line(owner, "rev-check")?.count).toBe(nx);
     expect(line(owner, "rev-sched")?.count).toBe(1);
     expect(owner?.roles).toEqual(["Reviewer"]);
     // The engagement reviewer loses that area's review work only; the engagement-level review items are unchanged.
     const rest = groupOf(await work(rev), id);
-    expect(line(rest, "rev-proc")?.count).toBe(everything - nx);
+    expect(line(rest, "rev-check")?.count).toBe(everything - nx);
     expect(line(rest, "rev-sched")?.count).toBe(1);
     // The partner of the file still sees every area's review work.
     const lead = await as(partner, (tx) => audit.listProcedures(tx, id, x.code, partner.userId));
     expect(lead.length).toBeGreaterThan(0);
     const asPartner = groupOf(await work(partner), id);
-    expect(asPartner === undefined || (line(asPartner, "rev-proc")?.count ?? 0) <= everything).toBe(true);
+    expect(asPartner === undefined || (line(asPartner, "rev-check")?.count ?? 0) <= everything).toBe(true);
   });
 
   it("with no overrides a person's work is exactly what it was (the area table is empty)", async () => {
