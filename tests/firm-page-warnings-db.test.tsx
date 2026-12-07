@@ -10,7 +10,7 @@ import AuditLogPage from "../src/app/(app)/firm/audit-log/page";
 
 /**
  * Follow-ups 5 and 6 of the UX round: the firm pages render without React warnings, and the pages that answer a role with "not found"
- * (retention, audit log, firm) still do exactly that for a preparer and a reviewer, and still render for a partner and an administrator.
+ * (retention and the audit log) still do exactly that for a preparer and a reviewer, and still render for a partner and an administrator.
  * Invented data only.
  */
 
