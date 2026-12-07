@@ -7,6 +7,8 @@ import * as audit from "../src/server/audit";
 import { quickJump } from "../src/server/quick-jump";
 import { PLANNING_STEP_KEYS, planningStepHref } from "../src/ui/planning-steps";
 import { GROUP_CAP } from "../src/ui/quick-jump";
+import { AREAS } from "../src/domain/audit";
+import { ASSIGNABLE_AREAS } from "../src/domain/area-assignments";
 import PlanningPage from "../src/app/(app)/engagements/[id]/audit/page";
 
 /** Follow-up 3 of the UX round: quick jump also finds the open engagement's audit areas, checklists and planning steps. Invented data only. */
@@ -60,11 +62,10 @@ const find = async (text: string, id: string, firm = F) => (await withFirm(db, f
 const places = async (text: string, id: string, firm = F) => (await find(text, id, firm)).filter((p) => p.description !== "Page in this engagement");
 const overviewOf = async (id: string) => (await withFirm(db, F, (tx) => audit.getAuditOverview(tx, id)))!;
 
-/** Every area and checklist page, and every step, that quick jump can offer: one search per letter of the codes and one for the step names. */
+/** Every area and checklist page quick jump will offer: one search for each page in the whole library, in scope or not. */
 async function everything(id: string) {
-  const seen = new Map<string, string>();
-  const o = await overviewOf(id);
-  for (const code of [...o.areas, ...o.checklists].map((x) => x.code)) for (const p of await places(code, id)) seen.set(p.href, p.label);
+  const seen = new Set<string>();
+  for (const a of ASSIGNABLE_AREAS) for (const p of await places(`${a.code} ${a.title}`, id)) seen.add(p.href);
   return seen;
 }
 
@@ -89,7 +90,9 @@ describe("areas and checklists", () => {
   it("are exactly the pages the planning page's programmes step links to", async () => {
     const linked = new Set((await pageLinks(ids.on, "programmes")).hrefs);
     expect(linked.size).toBeGreaterThan(GROUP_CAP);
-    expect(new Set((await everything(ids.on)).keys())).toEqual(linked);
+    // The library has areas this trial balance does not bring into scope, so an extra offer would show here.
+    expect(AREAS.length).toBeGreaterThan((await overviewOf(ids.on)).areas.length);
+    expect(await everything(ids.on)).toEqual(linked);
   }, 120_000);
 
   it("are at most GROUP_CAP for one search", async () => {
