@@ -6,6 +6,18 @@ import { openDatabase, withFirm } from "../src/server/db";
 import * as repo from "../src/server/repo";
 import * as audit from "../src/server/audit";
 import * as review from "../src/server/review";
+import * as journals from "../src/server/journals";
+import * as ledger from "../src/server/ledger";
+import * as requests from "../src/server/client-requests";
+import * as confirmations from "../src/server/confirmations";
+import * as schedules from "../src/server/test-schedules";
+import * as analytics from "../src/server/analytics";
+import * as planning from "../src/server/planning-answers";
+import { saveNoteText } from "../src/server/note-texts";
+import { setAreaAssignment } from "../src/server/area-assignments";
+import { getLogPage } from "../src/server/audit-log";
+import { parseFilters } from "../src/domain/audit-log";
+import { discardEngagementAction } from "../src/app/discard-actions";
 import { addSampleEngagement } from "../src/server/sample-engagement";
 import TeamPage from "../src/app/(app)/engagements/[id]/team/page";
 import ClientPage from "../src/app/(app)/clients/[id]/page";
@@ -19,6 +31,7 @@ vi.mock("../src/server/db", async (original) => {
   const real = await original<typeof import("../src/server/db")>();
   return { ...real, getDb: async () => db };
 });
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
 vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ push: () => undefined, refresh: () => undefined }), usePathname: () => "/" }));
 
@@ -75,6 +88,35 @@ async function plain() {
   });
 }
 
+/** plain(), plus a row in every other table the removal covers. Nothing is signed, tested or performed, and no file is stored. */
+async function full() {
+  const made = await plain();
+  const e = made.id;
+  await as(partner, async (tx) => {
+    const accounts = await repo.listAccounts(tx, e);
+    const bank = accounts.find((a) => a.code === "1000")!.id;
+    const sales = accounts.find((a) => a.code === "4000")!.id;
+    await journals.createJournal(tx, partner, e, { type: "adjusting", description: "Invented adjustment", lines: [{ accountId: bank, amountMinor: 1000 }, { accountId: sales, amountMinor: -1000 }] });
+    await ledger.importLedger(tx, partner, e, "gl.csv", [
+      { entryNo: "J1", date: "2025-03-01", postedBy: "Pia", description: "Sale", accountCode: "1000", accountName: "Bank", amountMinor: 5000 },
+      { entryNo: "J1", date: "2025-03-01", postedBy: "Pia", description: "Sale", accountCode: "4000", accountName: "Sales", amountMinor: -5000 },
+    ]);
+    await ledger.selectForTesting(tx, partner, e, "J1");
+    await audit.addMisstatement(tx, partner, e, { description: "An invented misstatement.", kind: "factual", amountMinor: 12345 });
+    const point = await review.addReviewPoint(tx, partner, e, "GENERAL", "Explain the share capital.");
+    await review.replyToReviewPoint(tx, preparer, point, "It agrees to the invented licence.");
+    await requests.addRequest(tx, partner, e, { description: "Send the invented bank statements." });
+    await confirmations.addConfirmation(tx, partner, e, { kind: "bank", partyName: "Invented Bank", bookMinor: 100 });
+    const sheet = await schedules.createSchedule(tx, partner, e, { areaCode: "C5", groupCode: null, title: "Invented listing" });
+    await schedules.saveLines(tx, partner, sheet, { rows: [{ id: null, description: "Line one", amountMinor: 100, workingPaperId: null }] });
+    await analytics.saveExplanation(tx, partner, e, "REVENUE", "Revenue grew because of an invented new contract.");
+    await setAreaAssignment(tx, partner, e, { areaCode: "C5", preparerId: preparer.userId, reviewerId: null });
+    await saveNoteText(tx, partner, e, "general", ["Invented general information."]);
+    await planning.rebutRevenuePresumption(tx, partner, e, "An invented reason for rebutting the presumption, in words.");
+  });
+  return made;
+}
+
 beforeAll(async () => {
   db = await openDatabase();
   await db.query("insert into firms (id, name) values ($1, 'Falcon Sample Audit'), ($2, 'Other Sample Audit')", [A, B]);
@@ -84,13 +126,23 @@ afterAll(async () => {
   await db.close();
 });
 
+const REMOVED = [
+  "accounts", "mappings", "tb_imports", "ledger_lines", "ledger_entries", "ledger_imports", "journal_lines", "journal_entries", "journal_tests",
+  "test_schedule_lines", "test_schedules", "client_requests", "confirmations", "audit_procedures", "analytical_explanations", "materiality",
+  "misstatements", "note_texts", "planning_answers", "review_point_replies", "review_points", "risk_assessments", "engagement_area_assignments",
+];
+const MUST_BE_EMPTY = [
+  "sign_offs", "risk_approvals", "independence_confirmations", "independence_conclusions", "audit_opinions", "signed_prior_figures",
+  "working_papers", "client_request_files", "confirmation_files", "pending_uploads",
+];
+
 describe("removing", () => {
   it("removes every row, returns the counts, leaves the rest alone and keeps an audit entry", async () => {
     const keep = await plain();
-    const gone = await plain();
+    const gone = await full();
     const kept = await rowCounts(keep.id);
     const before = await rowCounts(gone.id);
-    expect(before.mappings).toBe(3);
+    for (const t of REMOVED) expect(before[t], t).toBeGreaterThan(0);
     expect(await blocker(gone.id)).toBeNull();
     const out = await discard(partner, gone.id, gone.name);
     expect(total(await rowCounts(gone.id))).toBe(0);
@@ -101,6 +153,10 @@ describe("removing", () => {
     expect(log).toHaveLength(1);
     expect(log[0].user_id).toBe(partner.userId);
     expect(log[0].detail).toEqual({ clientName: gone.name, periodStart: "2025-01-01", periodEnd: "2025-12-31", counts: out.counts });
+    // The firm's audit log page lists it, in words, although the engagement it was about is gone.
+    const listed = (await as(partner, (tx) => getLogPage(tx, partner, parseFilters({}).filters, null))).entries.find((x) => x.action === "discard")!;
+    expect(listed.what).toBe("Removed an engagement");
+    expect(listed.json).toContain(gone.name);
   }, 120_000);
 
   it("removes the sample newest year first, and keeps the client", async () => {
@@ -148,6 +204,7 @@ describe("refusals", () => {
     ["a reviewed procedure", `${PROC} reviewed_by = '${U}', reviewed_at = now() where engagement_id = $1`, RESET_PROC, `${CANNOT}a procedure or checklist step has been performed or reviewed.`],
     ["a prepared schedule", `update test_schedules set prepared_by = '${U}', prepared_at = now() where engagement_id = $1`, "update test_schedules set prepared_by = null, prepared_at = null where engagement_id = $1", `${CANNOT}a test schedule has been prepared or reviewed.`],
     ["a prepared confirmation", `update confirmations set sent_on = '2025-12-31', reply = 'no_reply', prepared_by = '${U}', prepared_at = now() where engagement_id = $1`, "update confirmations set sent_on = null, reply = null, prepared_by = null, prepared_at = null where engagement_id = $1", `${CANNOT}a confirmation has been prepared or reviewed.`],
+    ["a tested journal entry", `insert into journal_tests (firm_id, engagement_id, entry_no, flags, selected_by, tested_by, tested_at) values ('${A}', $1, 'J9', 'invented', '${U}', '${U}', now())`, "delete from journal_tests where engagement_id = $1", `${CANNOT}a journal entry has been tested.`],
     ["acceptance approved", `update engagements set acceptance_approved_by = '${U}', acceptance_approved_at = now() where id = $1`, "update engagements set acceptance_approved_by = null, acceptance_approved_at = null where id = $1", `${CANNOT}the partner has approved client acceptance.`],
     ["planning approved", `update engagements set planning_approved_by = '${U}', planning_approved_at = now() where id = $1`, "update engagements set planning_approved_by = null, planning_approved_at = null where id = $1", `${CANNOT}the partner has approved the planning.`],
     ["the quality review signed", `update engagements set eq_signed_by = '${U}', eq_signed_at = now() where id = $1`, "update engagements set eq_signed_by = null, eq_signed_at = null where id = $1", `${CANNOT}the quality review has been signed.`],
@@ -219,6 +276,25 @@ describe("refusals", () => {
     expect((await db.query("select 1 from audit_log where firm_id = $1 and action = 'discard'", [B])).rows).toHaveLength(0);
   }, 120_000);
 
+  it("the form's action gives a refusal back in words, and goes to the client's page after a removal", async () => {
+    const o = await plain();
+    const form = (typedName: string) => {
+      const f = new FormData();
+      f.set("engagementId", o.id);
+      f.set("typedName", typedName);
+      return f;
+    };
+    session = { ...partner, name: "Sam partner" };
+    const send = (typedName: string) => discardEngagementAction({ ok: true, message: "" }, form(typedName));
+    expect(await send("Someone Else LLC")).toEqual({ ok: false, message: "The name typed does not match the client's name." });
+    session = { ...preparer, name: "Sam preparer" };
+    expect(await send(o.name)).toEqual({ ok: false, message: repo.DISCARD_REFUSAL });
+    session = { ...partner, name: "Sam partner" };
+    const gone = await send(` ${o.name} `).catch((x: { digest?: string }) => x.digest);
+    expect(gone).toContain(`/clients/${o.client}?removed=2025-01-01_2025-12-31`);
+    expect((await rowCounts(o.id)).engagements).toBe(0);
+  }, 120_000);
+
   it("is for a partner or the administrator only", async () => {
     for (const s of [preparer, reviewer]) await expect(discard(s, e.id, e.name)).rejects.toThrow(repo.DISCARD_REFUSAL);
     expect((await rowCounts(e.id)).engagements).toBe(1);
@@ -230,20 +306,19 @@ describe("refusals", () => {
 });
 
 describe("the catalogue", () => {
-  const REMOVED = [
-    "accounts", "mappings", "tb_imports", "ledger_lines", "ledger_entries", "ledger_imports", "journal_lines", "journal_entries", "journal_tests",
-    "test_schedule_lines", "test_schedules", "client_requests", "confirmations", "audit_procedures", "analytical_explanations", "materiality",
-    "misstatements", "note_texts", "planning_answers", "review_point_replies", "review_points", "risk_assessments", "engagement_area_assignments",
-  ];
-  const MUST_BE_EMPTY = [
-    "sign_offs", "risk_approvals", "independence_confirmations", "independence_conclusions", "audit_opinions", "signed_prior_figures",
-    "working_papers", "client_request_files", "confirmation_files", "pending_uploads",
-  ];
   const def = async () => (await db.query<{ def: string }>("select pg_get_functiondef('discard_engagement(uuid, text)'::regprocedure) as def")).rows[0].def;
 
   it("puts every table that holds engagement data in exactly one class, and the function matches", async () => {
-    const holding = (await db.query<{ t: string }>("select table_name as t from information_schema.columns where table_schema = 'public' and column_name = 'engagement_id' and table_name not like 'retention\\_%'")).rows.map((r) => r.t);
-    expect([...REMOVED, ...MUST_BE_EMPTY].sort()).toEqual([...holding, "mappings", "journal_lines", "test_schedule_lines"].sort());
+    // As the drift test finds them: a column called engagement_id, or a foreign key to engagements or to any table that has one, however deep.
+    const holding = (await db.query<{ t: string }>(
+      `with recursive r(rel) as (
+         select conrelid from pg_constraint where contype = 'f' and confrelid = 'engagements'::regclass and conrelid <> 'engagements'::regclass
+         union
+         select c.conrelid from pg_constraint c join r on c.confrelid = r.rel where c.contype = 'f' and c.conrelid <> c.confrelid
+       ) select rel::regclass::text as t from r
+       union select table_name from information_schema.columns where table_schema = 'public' and column_name = 'engagement_id'`,
+    )).rows.map((r) => r.t).filter((t) => !t.startsWith("retention_"));
+    expect([...REMOVED, ...MUST_BE_EMPTY].sort()).toEqual([...new Set(holding)].sort());
     const text = await def();
     for (const t of REMOVED) expect(text, t).toMatch(new RegExp(`delete from ${t}\\b`));
     for (const t of MUST_BE_EMPTY) {
@@ -265,6 +340,8 @@ describe("the catalogue", () => {
       expect(keys.find((k) => k.t === t && k.ref === parent)?.del, t).toBe("c");
       expect(keys.find((k) => k.t === t && k.ref === "working_papers")?.del, t).toBe("a");
     }
+    // A later year that appeared after the check would stop the delete too.
+    expect(keys.filter((k) => k.t === "engagements" && k.ref === "engagements").map((k) => k.del)).toEqual(["a"]);
     expect(keys.filter((k) => k.t === "audit_log" && k.ref === "engagements")).toHaveLength(0);
   });
 

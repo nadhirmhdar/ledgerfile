@@ -38,6 +38,7 @@ begin
     perform 1 from audit_procedures where engagement_id = p_engagement and firm_id = v_firm for update;
     perform 1 from test_schedules where engagement_id = p_engagement and firm_id = v_firm for update;
     perform 1 from confirmations where engagement_id = p_engagement and firm_id = v_firm for update;
+    perform 1 from journal_tests where engagement_id = p_engagement and firm_id = v_firm for update;
   end if;
 
   select name into v_client from clients where id = v_eng.client_id and firm_id = v_firm;
@@ -52,6 +53,7 @@ begin
     when exists (select 1 from audit_procedures where engagement_id = p_engagement and firm_id = v_firm and (performed_by is not null or performed_at is not null or reviewed_by is not null or reviewed_at is not null)) then 'a procedure or checklist step has been performed or reviewed'
     when exists (select 1 from test_schedules where engagement_id = p_engagement and firm_id = v_firm and (prepared_by is not null or prepared_at is not null or reviewed_by is not null or reviewed_at is not null)) then 'a test schedule has been prepared or reviewed'
     when exists (select 1 from confirmations where engagement_id = p_engagement and firm_id = v_firm and (prepared_by is not null or prepared_at is not null or reviewed_by is not null or reviewed_at is not null)) then 'a confirmation has been prepared or reviewed'
+    when exists (select 1 from journal_tests where engagement_id = p_engagement and firm_id = v_firm and (tested_by is not null or tested_at is not null)) then 'a journal entry has been tested'
     when v_eng.acceptance_approved_by is not null then 'the partner has approved client acceptance'
     when v_eng.planning_approved_by is not null then 'the partner has approved the planning'
     when v_eng.eq_signed_by is not null then 'the quality review has been signed'
