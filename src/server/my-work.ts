@@ -1,6 +1,7 @@
 import type { Tx } from "./db";
 import type { Session } from "./repo";
 import { PROCEDURE_AWAITING_REVIEW } from "./audit";
+import { CHECKLIST_BY_CODE } from "../domain/audit";
 import { GROUP_BY_CODE } from "../domain/groups";
 import { effectiveTeam } from "../domain/area-assignments";
 import { listApprovals } from "./partner-approvals";
@@ -133,10 +134,19 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
     const myConf = conf.get(e.id) ?? [];
     const myPoints = pts.get(e.id) ?? [];
 
+    // Checklist steps are rows of the same table as area procedures. They get their own line, so that "procedures" means what the next step counts.
+    const isChecklist = (p: { areaCode: string }) => CHECKLIST_BY_CODE.has(p.areaCode);
+    /** One checklist's own page, else the planning page's checklists section. */
+    const whereList = (items: { areaCode: string }[]) => (items.length === 1 ? `${base}/audit/${items[0].areaCode}` : planningHref(base, "checklists"));
+
     // The work grouped by area follows the area's own preparer where there is one.
     const open = myProcs.filter((p) => p.open > 0 && prepOf(p.areaCode) === s.userId);
-    const nOpen = open.reduce((t, p) => t + p.open, 0);
-    add({ slug: "prep-proc", kind: "prepare", label: `${count(nOpen, "procedure")} still open`, count: nOpen, href: where(open) });
+    const areaOpen = open.filter((p) => !isChecklist(p));
+    const listOpen = open.filter(isChecklist);
+    const nOpen = areaOpen.reduce((t, p) => t + p.open, 0);
+    add({ slug: "prep-proc", kind: "prepare", label: `${count(nOpen, "procedure")} still open`, count: nOpen, href: where(areaOpen) });
+    const nOpenList = listOpen.reduce((t, p) => t + p.open, 0);
+    add({ slug: "prep-check", kind: "prepare", label: `${count(nOpenList, "checklist step")} still open`, count: nOpenList, href: whereList(listOpen) });
     const toPrep = mySched.filter((x) => x.unprepared && prepOf(x.areaCode) === s.userId);
     add({ slug: "prep-sched", kind: "prepare", label: `${count(toPrep.length, "test schedule")} not yet prepared`, count: toPrep.length, href: where(toPrep) });
 
@@ -149,8 +159,12 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
 
     // The review of an area's work goes to the area's own reviewer where there is one, in place of the engagement's reviewer; the partner still sees all of it.
     const toReview = myProcs.filter((p) => p.awaiting > 0 && reviewsArea(p.areaCode));
-    const nReview = toReview.reduce((t, p) => t + p.awaiting, 0);
-    add({ slug: "rev-proc", kind: "review", label: `${count(nReview, "procedure")} done and not yet reviewed`, count: nReview, href: where(toReview) });
+    const areaReview = toReview.filter((p) => !isChecklist(p));
+    const listReview = toReview.filter(isChecklist);
+    const nReview = areaReview.reduce((t, p) => t + p.awaiting, 0);
+    add({ slug: "rev-proc", kind: "review", label: `${count(nReview, "procedure")} done and not yet reviewed`, count: nReview, href: where(areaReview) });
+    const nReviewList = listReview.reduce((t, p) => t + p.awaiting, 0);
+    add({ slug: "rev-check", kind: "review", label: `${count(nReviewList, "checklist step")} done and not yet reviewed`, count: nReviewList, href: whereList(listReview) });
     const sch = mySched.filter((x) => !x.unprepared && reviewsArea(x.areaCode));
     add({ slug: "rev-sched", kind: "review", label: `${count(sch.length, "test schedule")} prepared and not yet reviewed`, count: sch.length, href: where(sch) });
 
