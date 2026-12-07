@@ -17,6 +17,7 @@ export const PLANNING_STEP_LABEL: Record<PlanningStepKey, string> = {
 
 /** The id of each section on the page (its `id` attribute, no hash) and the step that holds it. The single table every link and the fallback use. */
 export const ANCHOR_STEP: Record<string, PlanningStepKey> = {
+  "acceptance-approval": "materiality",
   materiality: "materiality",
   "planning-assistant": "materiality",
   areas: "risks",
@@ -85,7 +86,7 @@ export interface PlanningNavItem {
 }
 
 /** The four items of the step nav, from what the page already works out. Words as well as a mark: state is never colour alone. */
-export function planningNavItems(i: { steps: PlanningStep[]; checklistsDone: number; checklistsTotal: number; riskApprovalCurrent: boolean; approvalsCurrent: number; approvalsTotal: number }): PlanningNavItem[] {
+export function planningNavItems(i: { steps: PlanningStep[]; checklistsDone: number; checklistsTotal: number; riskApprovalCurrent: boolean; approvalsCurrent: number; approvalsTotal: number; acceptancePending?: boolean }): PlanningNavItem[] {
   const get = (key: PlanningStep["key"]) => i.steps.find((s) => s.key === key)!;
   const m = get("materiality");
   const r = get("risk");
@@ -94,7 +95,7 @@ export function planningNavItems(i: { steps: PlanningStep[]; checklistsDone: num
   const total = 1 + i.approvalsTotal;
   const approvalState: StepState = approved === total ? "done" : a.state === "needs_attention" ? "needs_attention" : "todo";
   return [
-    { key: "materiality", label: PLANNING_STEP_LABEL.materiality, state: m.state, text: m.label, note: m.waiting },
+    { key: "materiality", label: PLANNING_STEP_LABEL.materiality, state: m.state, text: m.label, note: [m.waiting, i.acceptancePending ? "Client acceptance not approved" : null].filter(Boolean).join(". ") || null },
     { key: "risks", label: PLANNING_STEP_LABEL.risks, state: r.state, text: r.label, note: r.waiting },
     { key: "programmes", label: PLANNING_STEP_LABEL.programmes, state: "info", text: i.checklistsTotal > 0 ? `${i.checklistsDone} of ${i.checklistsTotal} steps` : "No checklists loaded", note: null },
     { key: "approval", label: PLANNING_STEP_LABEL.approval, state: approvalState, text: `${approved} of ${total} approved`, note: a.waiting ?? a.detail },

@@ -1,4 +1,5 @@
 import { canLock, canReview, type Role } from "../domain/signoff";
+import { planningHref } from "./planning-steps";
 import type { Status } from "./status";
 import { capitalise, count, plainCount } from "./text";
 
@@ -121,7 +122,7 @@ export const paths = (id: string) => {
 // --- Lock blockers in plain words -----------------------------------------------------------------------------------------
 
 type Where = keyof ReturnType<typeof paths>;
-const RULES: { re: RegExp; where: Where; owner?: "reviewer" | "partner"; say: (m: RegExpMatchArray) => string }[] = [
+const RULES: { re: RegExp; where: Where; owner?: "reviewer" | "partner"; say: (m: RegExpMatchArray) => string; section?: (m: RegExpMatchArray) => string }[] = [
   { re: /^No trial balance has been imported\.$/, where: "trialBalance", say: () => "Import the trial balance" },
   { re: /^Statement check failed: (.+?)\.?$/, where: "statements", say: (m) => `Fix a failed statement check: ${m[1]}` },
   { re: /^(\d+) lead sheet\(s\) are not signed as prepared\.$/, where: "review", say: (m) => `${count(+m[1], "lead sheet")} to sign as prepared` },
@@ -131,7 +132,7 @@ const RULES: { re: RegExp; where: Where; owner?: "reviewer" | "partner"; say: (m
   { re: /^Audit: the benchmark figure has changed since materiality was set\./, where: "audit", owner: "reviewer", say: () => "Revise or confirm materiality again" },
   { re: /^Audit: risk has not been assessed for (\d+) area\(s\)\.$/, where: "audit", owner: "reviewer", say: (m) => `Assess risk in ${count(+m[1], "area")}` },
   { re: /^Audit: the programme has not been loaded for (\d+) area\(s\)\.$/, where: "audit", owner: "reviewer", say: (m) => `Load the audit programme for ${count(+m[1], "area")}` },
-  { re: /^The partner has approved acceptance and planning: (.+?)\.$/, where: "audit", owner: "partner", say: (m) => `Partner approval needed: ${m[1]}` },
+  { re: /^The partner has approved acceptance and planning: (.+?)\.$/, where: "audit", owner: "partner", say: (m) => `Partner approval needed: ${m[1]}`, section: (m) => (m[1].includes("acceptance is not approved") ? "acceptance-approval" : "partner-approvals") },
   { re: /^The engagement quality reviewer has signed: (.+?)\.$/, where: "base", say: (m) => `Engagement quality review: ${m[1]}` },
   { re: /^Audit: the partner has not approved the risk assessment\.$/, where: "audit", owner: "partner", say: () => "Get the risk assessment approved by a partner" },
   { re: /^Audit: the risk assessment has changed since the partner approved it\./, where: "audit", owner: "partner", say: () => "Approve the risk assessment again" },
@@ -154,7 +155,7 @@ export function explainBlocker(blocker: string, engagementId: string): ToDo {
   const p = paths(engagementId);
   for (const r of RULES) {
     const m = blocker.match(r.re);
-    if (m) return { text: r.say(m), href: p[r.where], owner: r.owner ?? null };
+    if (m) return { text: r.say(m), href: r.section ? planningHref(p.base, r.section(m)) : p[r.where], owner: r.owner ?? null };
   }
   const tidy = plainCount(blocker.replace(/^Audit: /, ""));
   return { text: capitalise(tidy), href: p.review, owner: null };

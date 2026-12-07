@@ -98,13 +98,24 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
   const steps = planningSteps(planning);
   const step = parseStep(sp.step);
   if (showSteps && !step) redirect(`${base}/audit?step=${defaultPlanningStep(steps)}`);
+  const partnerApprovals = (variant: "acceptance" | "planning") => (
+    <PartnerApprovalsSection
+      variant={variant}
+      engagementId={id}
+      approvals={approvals}
+      partnerAssigned={!!team?.partner}
+      isPartner={team?.partner?.id === session.userId && canLock(session.role)}
+      open={open}
+    />
+  );
   const navItems = planningNavItems({
     steps,
     checklistsDone: overview.checklists.reduce((n, x) => n + x.completed, 0),
     checklistsTotal: overview.checklists.reduce((n, x) => n + x.steps, 0),
     riskApprovalCurrent: approval.state === "current",
-    approvalsCurrent: [approvals.acceptance, approvals.planning].filter(isCurrent).length,
-    approvalsTotal: 2,
+    approvalsCurrent: isCurrent(approvals.planning) ? 1 : 0,
+    approvalsTotal: 1,
+    acceptancePending: !isCurrent(approvals.acceptance),
   });
   const c: PlanningCtx = { id, base, session, engagement, overview, planned, significance, revenue, areaTeams, team, approvals, open, reviewer, approval, m, guide, guideWarnings, assertionLabel, levelLabel, areasAssessed, sigBadge, planning, approvalShown, inputCls };
 
@@ -167,6 +178,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
 
             {step === "materiality" && (
               <>
+                {partnerApprovals("acceptance")}
                 <MaterialitySection c={c} />
                 <AssistantSection c={c} />
               </>
@@ -194,13 +206,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
 
             {step === "approval" && (
               <>
-                <PartnerApprovalsSection
-                  engagementId={id}
-                  approvals={approvals}
-                  partnerAssigned={!!team?.partner}
-                  isPartner={team?.partner?.id === session.userId && canLock(session.role)}
-                  open={open}
-                />
+                {partnerApprovals("planning")}
                 <ApprovalSection c={c} />
                 <MisstatementsSection c={c} />
                 <OtherWorkSection c={c} />
