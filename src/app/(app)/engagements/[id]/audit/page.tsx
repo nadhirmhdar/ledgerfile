@@ -29,7 +29,7 @@ import { getEngagementTeam } from "@/server/engagement-team";
 import { ProgrammesSection } from "@/ui/planning-sections/programmes-section";
 import { PlanningNav, PlanningNext } from "@/ui/planning-nav";
 import { PlanningAnchorFallback } from "@/ui/planning-anchor-fallback";
-import { defaultPlanningStep, parseStep, planningHref, planningNavItems } from "@/ui/planning-steps";
+import { defaultPlanningStep, parseStep, planningHref, planningNavItems, showsPlanningSteps } from "@/ui/planning-steps";
 import { isCurrent } from "@/domain/partner-approvals";
 import { MaterialitySection } from "@/ui/planning-sections/materiality-section";
 import { AssistantSection } from "@/ui/planning-sections/assistant-section";
@@ -94,7 +94,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
   const inputCls = `${ctl}`;
   // The page shows one of four steps, named in the address. A bare address or an unknown step is sent to the step the person should be on (never
   // resolved in place: a save on the bare address would otherwise re-draw on the next step and lose its own message).
-  const showSteps = overview.areas.length > 0 && overview.enabled;
+  const showSteps = showsPlanningSteps(overview.areas.length, overview.enabled);
   const steps = planningSteps(planning);
   const step = parseStep(sp.step);
   if (showSteps && !step) redirect(`${base}/audit?step=${defaultPlanningStep(steps)}`);

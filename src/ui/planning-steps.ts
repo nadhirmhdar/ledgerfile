@@ -15,6 +15,9 @@ export const PLANNING_STEP_LABEL: Record<PlanningStepKey, string> = {
   approval: "Approval and other work",
 };
 
+/** The planning page shows its four steps, and the links inside them, only when this holds. The page and quick jump both ask here. */
+export const showsPlanningSteps = (areaCount: number, auditOn: boolean): boolean => areaCount > 0 && auditOn;
+
 /** The id of each section on the page (its `id` attribute, no hash) and the step that holds it. The single table every link and the fallback use. */
 export const ANCHOR_STEP: Record<string, PlanningStepKey> = {
   "acceptance-approval": "materiality",

@@ -1,4 +1,5 @@
 import type { Tx } from "./db";
+import { auditPlaces } from "./quick-jump-audit";
 import { engagementNavState } from "./engagement-nav-state";
 import { getEngagement } from "./repo";
 import { visibleNavGroups, sectionHref } from "../ui/engagement-nav";
@@ -29,6 +30,7 @@ export async function quickJump(tx: Tx, session: { role: Role }, rawQuery: unkno
         .flatMap((g) => g.items)
         .filter((i) => containsFold(i.label, text))
         .map((i): JumpItem => ({ label: i.label, description: "Page in this engagement", href: sectionHref(engagement.id, i.path) }));
+      out.pages.push(...(await auditPlaces(tx, engagement.id, text)));
     }
   }
 
