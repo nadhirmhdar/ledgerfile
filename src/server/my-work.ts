@@ -185,7 +185,7 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
     // The engagement partner's approval of acceptance and planning, on an audited engagement (missing or stale).
     if (asPartner && e.audited) {
       for (const kind of APPROVAL_KINDS) {
-        if (!isCurrent(approvalsOf.get(e.id)?.[kind] ?? null)) add({ slug: `approve-${kind}`, kind: "approve", label: `${APPROVAL_LABEL[kind]} not approved`, count: 1, href: planningHref(base, "partner-approvals") });
+        if (!isCurrent(approvalsOf.get(e.id)?.[kind] ?? null)) add({ slug: `approve-${kind}`, kind: "approve", label: `${APPROVAL_LABEL[kind]} not approved`, count: 1, href: planningHref(base, kind === "acceptance" ? "acceptance-approval" : "partner-approvals") });
       }
     }
 

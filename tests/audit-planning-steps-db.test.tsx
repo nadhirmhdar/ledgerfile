@@ -38,7 +38,7 @@ const inTx = <R,>(s: repo.Session, fn: (tx: T) => Promise<R>) => withFirm(db, F,
 
 /** What the page shows, by its words: every section title, every form's button or opening summary, every link, every callout. Each by a fragment of its text. */
 export const ITEMS = {
-  sectionTitles: ["Partner approvals", "Materiality", "Planning assistant", "Risk assessment and programmes", "Partner approval of the risk assessment", "Checklists", "Summary of misstatements", "Other audit work", "Audit setting"],
+  sectionTitles: ["First: partner accepts the client", "Partner approvals", "Materiality", "Planning assistant", "Risk assessment and programmes", "Partner approval of the risk assessment", "Checklists", "Summary of misstatements", "Other audit work", "Audit setting"],
   controls: ["Revise materiality", "Record a misstatement", "Bring forward last year", "Turn the audit off", "Engagement and representation letters", "Analytical review and ratios", "External confirmations", "Export all test schedules"],
   callouts: ["Methodology content:", "Answer the planning questionnaire"],
 };
@@ -105,7 +105,7 @@ describe("what is on the audit planning page, as it was on main", () => {
   const body = (html: string) => html.replace(/<nav aria-label="Planning steps"[\s\S]*?<\/nav>/, "");
   const STEPS = ["materiality", "risks", "programmes", "approval"] as const;
   const TITLES: Record<(typeof STEPS)[number], string[]> = {
-    materiality: ["Materiality", "Planning assistant"],
+    materiality: ["First: partner accepts the client", "Materiality", "Planning assistant"],
     risks: ["Risk assessment and programmes"],
     programmes: ["Checklists", "Area programmes"],
     approval: ["Partner approvals", "Partner approval of the risk assessment", "Summary of misstatements", "Other audit work", "Audit setting"],
@@ -118,7 +118,7 @@ describe("what is on the audit planning page, as it was on main", () => {
     const html = (await Promise.all(["materiality", "risks", "programmes", "approval"].map((step) => page({ step })))).join("");
     for (const word of [...ITEMS.sectionTitles, ...ITEMS.controls, ...ITEMS.callouts]) expect(html.split(word).length - 1, `${word}: on the page at least once`).toBeGreaterThanOrEqual(1);
     // The section anchors are on the page (per-area ones appear only when an area has suggestions or a significance decision).
-    for (const a of ["materiality", "planning-assistant", "areas", "approval", "partner-approvals", "misstatements"]) expect(html, `id=${a}`).toContain(`id="${a}"`);
+    for (const a of ["acceptance-approval", "materiality", "planning-assistant", "areas", "approval", "partner-approvals", "misstatements"]) expect(html, `id=${a}`).toContain(`id="${a}"`);
   }, 120_000);
 
   it("after D3: a bare address and an unknown step are sent to the default step; a known step is drawn, not sent", async () => {
@@ -149,7 +149,7 @@ describe("what is on the audit planning page, as it was on main", () => {
     // The planning questionnaire link belongs to the assistant, on the materiality step.
     expect(STEPS.filter((s) => pages[s].includes("Answer the planning questionnaire"))).toEqual(["materiality"]);
     // Each section id is on its step and only there.
-    const where: Record<string, (typeof STEPS)[number]> = { materiality: "materiality", "planning-assistant": "materiality", areas: "risks", checklists: "programmes", "area-programmes": "programmes", approval: "approval", "partner-approvals": "approval", misstatements: "approval" };
+    const where: Record<string, (typeof STEPS)[number]> = { "acceptance-approval": "materiality", materiality: "materiality", "planning-assistant": "materiality", areas: "risks", checklists: "programmes", "area-programmes": "programmes", approval: "approval", "partner-approvals": "approval", misstatements: "approval" };
     for (const [anchor, step] of Object.entries(where)) expect(STEPS.filter((s) => pages[s].includes(`id="${anchor}"`)), anchor).toEqual([step]);
   }, 120_000);
 

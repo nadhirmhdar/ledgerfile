@@ -26,7 +26,7 @@ describe("defaultPlanningStep: the step to open when the address names none", ()
 
 describe("planningHref: every link into a section of the planning page", () => {
   it("maps every known anchor to exactly one step, with the section id kept", () => {
-    const expected: Record<string, string> = { materiality: "materiality", "planning-assistant": "materiality", areas: "risks", checklists: "programmes", "area-programmes": "programmes", approval: "approval", "partner-approvals": "approval", misstatements: "approval" };
+    const expected: Record<string, string> = { "acceptance-approval": "materiality", materiality: "materiality", "planning-assistant": "materiality", areas: "risks", checklists: "programmes", "area-programmes": "programmes", approval: "approval", "partner-approvals": "approval", misstatements: "approval" };
     for (const [anchor, step] of Object.entries(expected)) {
       expect(planningHref(B, anchor), anchor).toBe(`${B}/audit?step=${step}#${anchor}`);
       expect(planningHref(B, `#${anchor}`), `#${anchor}`).toBe(`${B}/audit?step=${step}#${anchor}`);
