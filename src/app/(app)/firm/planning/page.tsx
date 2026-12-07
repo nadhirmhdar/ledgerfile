@@ -21,7 +21,7 @@ export default async function PlanningSettingsPage() {
   const s = stored.settings;
   const edit = canEditPlanningSettings(session.role);
   const field = (label: string, name: string, value: number | string, hint?: string) => (
-    <Field label={label} hint={hint}>
+    <Field key={name} label={label} hint={hint}>
       <Input name={name} defaultValue={String(value)} inputMode="decimal" disabled={!edit} className="text-right" />
     </Field>
   );
