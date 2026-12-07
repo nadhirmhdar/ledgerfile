@@ -149,7 +149,7 @@ describe("My work for a preparer", () => {
     const g = groupOf(await work(prep), busy)!;
     const open = await scalar("select count(*)::int as n from audit_procedures where engagement_id = $1 and status = 'open'", [busy]);
     expect(open).toBeGreaterThan(0);
-    expect(line(g, "prep-check")?.count).toBe(open);
+    expect((line(g, "prep-proc")?.count ?? 0) + (line(g, "prep-check")?.count ?? 0)).toBe(open);
     expect(line(g, "prep-sched")).toMatchObject({ count: 2, kind: "prepare", href: `/engagements/${busy}/audit/C5` });
     expect(line(g, "prep-conf")).toMatchObject({ count: 1, href: `/engagements/${busy}/audit/confirmations` });
     expect(line(g, "prep-points")).toMatchObject({ count: 1, label: "1 review point waiting for your response", href: `/engagements/${busy}/review` });
@@ -176,7 +176,7 @@ describe("My work for a reviewer and a partner", () => {
       const g = groupOf(await work(who), busy)!;
       const awaiting = await scalar(`select count(*)::int as n from audit_procedures where engagement_id = $1 and ${PROCEDURE_AWAITING_REVIEW}`, [busy]);
       expect(awaiting).toBe(3);
-      expect(line(g, "rev-check")?.count).toBe(awaiting);
+      expect((line(g, "rev-proc")?.count ?? 0) + (line(g, "rev-check")?.count ?? 0)).toBe(awaiting);
       expect(line(g, "rev-sched")).toMatchObject({ count: 1, kind: "review" });
       expect(line(g, "rev-conf")).toMatchObject({ count: 2 });
       expect(line(g, "rev-points")).toMatchObject({ count: 2, label: "2 review points answered, waiting to be cleared" });
@@ -195,7 +195,8 @@ describe("My work for a reviewer and a partner", () => {
   it("uses the same definition of waiting for review as the audit overview", async () => {
     const overview = await as(partner, (tx) => audit.getAuditOverview(tx, busy));
     const unreviewed = [...overview!.areas, ...overview!.checklists].reduce((n, a) => n + a.unreviewed, 0);
-    expect(line(groupOf(await work(rev), busy), "rev-check")?.count).toBe(unreviewed);
+    const g = groupOf(await work(rev), busy);
+    expect((line(g, "rev-proc")?.count ?? 0) + (line(g, "rev-check")?.count ?? 0)).toBe(unreviewed);
   });
 });
 

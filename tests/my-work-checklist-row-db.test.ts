@@ -83,7 +83,7 @@ describe("open work", () => {
     // The same number the next step is worked out from.
     const input = (await as(prep, (tx) => getNextStepInput(tx, id, "preparer")))!;
     expect(input.audit!.areas.reduce((t, a) => t + a.procedures - a.completed, 0)).toBe(areas);
-    expect(nextStepFor(input)?.title).not.toContain(String(areas + lists));
+    expect(nextStepFor(input)).toMatchObject({ kind: "action", title: `Complete ${areas} audit procedures`, href: `/engagements/${id}/audit` });
   }, 120_000);
 
   it("with checklists only, there is no procedures row, and the next step is what it was", async () => {
@@ -93,6 +93,8 @@ describe("open work", () => {
     expect(line(g, "prep-check")!.count).toBe(sum(await rows(id, "status = 'open'"), true));
     const input = (await as(prep, (tx) => getNextStepInput(tx, id, "preparer")))!;
     expect(input.audit!.areas.reduce((t, a) => t + a.procedures, 0)).toBe(0);
+    // Pinned: what the next step said for this state before the split.
+    expect(nextStepFor(input)).toMatchObject({ kind: "action", title: "Sign 2 lead sheets as prepared", href: `/engagements/${id}/review` });
   }, 120_000);
 
   it("follows each section's own preparer, and one checklist links to its page", async () => {
