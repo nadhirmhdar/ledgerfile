@@ -7,7 +7,7 @@ import { assist, sameAccountName } from "../domain/mapping-assistant";
 import { learnedExamples } from "./mapping-examples";
 import { GROUP_BY_CODE } from "../domain/groups";
 import type { MappedAccount } from "../domain/leadsheet";
-import type { Role } from "../domain/signoff";
+import { canLock, type Role } from "../domain/signoff";
 import { applyFirmDefaults, carryPriorNotes } from "./statement-defaults";
 import { carryEqSetting } from "./eq-review";
 import { canCreateClient, canCreateEngagement, CLIENT_REFUSAL, ENGAGEMENT_REFUSAL } from "../domain/permissions";
@@ -155,6 +155,33 @@ export async function listEngagements(tx: Tx): Promise<EngagementRow[]> {
 
 export async function getEngagement(tx: Tx, id: string): Promise<EngagementRow | null> {
   return (await tx.query<EngagementRow>(`${ENGAGEMENT_SELECT} where e.id = $1`, [id])).rows[0] ?? null;
+}
+
+export const DISCARD_REFUSAL = "Only a partner or the firm administrator can remove an engagement.";
+
+/** Why discard_engagement() would refuse this engagement, or null when it would remove it. Changes nothing. */
+export async function discardBlocker(tx: Tx, engagementId: string): Promise<string | null> {
+  const { rows } = await tx.query<{ out: { blocker: string | null } }>("select discard_engagement($1, null) as out", [engagementId]);
+  return rows[0].out.blocker;
+}
+
+/** Remove an open engagement with nothing signed off, approved or performed and no stored files. The database re-checks everything; one audit entry stays. */
+export async function discardEngagement(tx: Tx, s: Session, engagementId: string, confirmedName: string) {
+  if (!canLock(s.role)) throw new Error(DISCARD_REFUSAL);
+  const engagement = await getEngagement(tx, engagementId);
+  if (!engagement) throw new Error("Engagement not found.");
+  let counts: Record<string, number>;
+  try {
+    const { rows } = await tx.query<{ out: { counts: Record<string, number> } }>("select discard_engagement($1, $2) as out", [engagementId, confirmedName]);
+    counts = rows[0].out.counts;
+  } catch (e) {
+    // The function's own refusals are written for the person; any other database error is not.
+    if (e instanceof Error && (e as { code?: string }).code === "P0001") throw new Error(e.message);
+    throw e;
+  }
+  const { clientId, clientName, periodStart, periodEnd } = engagement;
+  await audit(tx, s, "discard", "engagement", engagementId, { clientName, periodStart, periodEnd, counts });
+  return { clientId, periodStart, periodEnd, counts };
 }
 
 /** Create an engagement and link it to the client's most recent earlier period, for mapping carry-forward. */
