@@ -7,7 +7,7 @@ import { Button } from "@/ui/button";
 
 const initial: FormState = { ok: true, message: "" };
 
-/** The secondary button that adds the sample. It asks first, in words, and says that the sample stays. */
+/** The secondary button that adds the sample. It asks first, in words, and says when the sample can be removed. */
 export function SampleButton({ warning }: { warning: string }) {
   const [asking, setAsking] = useState(false);
   const [state, action, pending] = useActionState(addSampleEngagementAction, initial);
