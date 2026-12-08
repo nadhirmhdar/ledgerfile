@@ -161,7 +161,7 @@ describe("My work follows the area's own person", () => {
     const { id, areas } = await newEngagement({ preparer: prep, reviewer: rev, partner });
     const withWork = areas.filter((a) => a.open > 0);
     expect(withWork.length).toBeGreaterThanOrEqual(2);
-    const [x, y] = withWork;
+    const [x] = withWork;
     const total = withWork.reduce((t, a) => t + a.open, 0);
     await schedule(id, "C6", "X-1", false);
     await schedule(id, "C12", "Y-1", false);
