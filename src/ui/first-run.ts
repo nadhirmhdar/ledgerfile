@@ -40,7 +40,7 @@ export interface FirstRunItem {
 export const mayAddSample = (role: Role): boolean => canCreateClient(role) && canCreateEngagement(role);
 
 export const SAMPLE_BANNER = "Sample engagement: practise here. The client and figures are invented.";
-export const SAMPLE_STAYS = "This adds an invented client with two engagements to your firm. A partner or the administrator can remove them later, as long as no work on them has been marked done or signed and no file has been added.";
+export const SAMPLE_STAYS = "This adds an invented client with two engagements to your firm. A partner or the administrator can remove them later, as long as no work, confirmation, approval or opinion has been recorded on them and no file has been added.";
 export const firstRunCookie = (userId: string): string => `lf_firstrun_${userId}`;
 
 export function firstRunItems(s: FirstRunState): FirstRunItem[] {

@@ -76,7 +76,7 @@ describe("who gets a link or a button, and who reads who does it", () => {
     expect(ROLES.filter(mayAddSample)).toEqual(["partner", "admin"]);
   });
   it("the confirmation says plainly who can remove the sample, and until when", () => {
-    expect(SAMPLE_STAYS).toContain("A partner or the administrator can remove them later, as long as no work on them has been marked done or signed and no file has been added.");
+    expect(SAMPLE_STAYS).toContain("A partner or the administrator can remove them later, as long as no work, confirmation, approval or opinion has been recorded on them and no file has been added.");
     expect(SAMPLE_STAYS).toContain("invented client with two engagements");
   });
 });
