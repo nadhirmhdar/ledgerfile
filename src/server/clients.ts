@@ -1,5 +1,6 @@
 import type { Tx } from "./db";
-import { audit as log, lockClients, type Session } from "./repo";
+import { audit as log, lockClients, lockEngagements, type Session } from "./repo";
+import { canLock } from "../domain/signoff";
 import { canCreateClient, CLIENT_REFUSAL } from "../domain/permissions";
 import { cleanName, MAX_NAME, MIN_NAME, nameKey } from "../domain/client-import";
 import { checkDetails, DETAIL_LABEL, type ClientDetails, type DetailsInput } from "../domain/client-details";
@@ -89,4 +90,42 @@ export async function updateClient(tx: Tx, s: Session, id: string, input: { name
     after: Object.fromEntries(changed.map((k) => [k, after[k]])),
   });
   return { ok: true, changed: changed.map((k) => (k === "name" ? "Name" : DETAIL_LABEL[k])) };
+}
+
+export const REMOVE_CLIENT_REFUSAL = "Only a partner or the firm administrator can remove a client.";
+
+/** Why a client with engagements stays, or null when it has none. */
+async function engagementsBlocker(tx: Tx, id: string): Promise<string | null> {
+  const { rows } = await tx.query<{ n: number; archived: number }>("select count(*)::int as n, count(archived_at)::int as archived from engagements where client_id = $1", [id]);
+  const { n, archived } = rows[0];
+  if (n === 0) return null;
+  const kept = archived > 0 ? ` ${archived} of them ${archived === 1 ? "is" : "are"} archived: an archived file is removed only under the retention rules, so the client stays until then.` : "";
+  return `Remove this client's engagements first (${n} left).${kept}`;
+}
+
+/** Why removeClient() would refuse this client, apart from the role and the typed name, or null when it would remove it. Changes nothing. */
+export async function clientRemovalBlocker(tx: Tx, id: string): Promise<string | null> {
+  return (await getClientRecord(tx, id)) ? engagementsBlocker(tx, id) : "Client not found.";
+}
+
+/** Remove a client that has no engagements. One audit entry keeps its name and details. */
+export async function removeClient(tx: Tx, s: Session, id: string, confirmedName: string): Promise<{ name: string }> {
+  if (!canLock(s.role)) throw new Error(REMOVE_CLIENT_REFUSAL);
+  // The lock every new engagement takes, so none can be added between the check and the delete (the foreign key is the backstop).
+  await lockEngagements(tx, s.firmId);
+  const client = await getClientRecord(tx, id);
+  if (!client) throw new Error("Client not found.");
+  if (confirmedName !== client.name) throw new Error("The name typed does not match the client's name.");
+  const blocker = await engagementsBlocker(tx, id);
+  if (blocker) throw new Error(blocker);
+  const { rows } = await tx.query<{ set: boolean }>("delete from clients where id = $1 returning tb_layout is not null as set", [id]);
+  const { name, framework, licenceNumber, licensingAuthority, taxRegistrationNumber, yearEnd, address, contactName, contactEmail } = client;
+  await log(tx, s, "remove", "client", id, { name, framework, licenceNumber, licensingAuthority, taxRegistrationNumber, yearEnd, address, contactName, contactEmail, tbLayoutSet: rows[0].set });
+  return { name };
+}
+
+/** The name of a client this firm removed, from its audit entry, for the message on the list. */
+export async function removedClientName(tx: Tx, id: string): Promise<string | null> {
+  const { rows } = await tx.query<{ name: string }>("select detail->>'name' as name from audit_log where action = 'remove' and entity = 'client' and entity_id = $1", [id]);
+  return rows[0]?.name ?? null;
 }

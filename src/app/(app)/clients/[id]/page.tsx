@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
-import { getClientRecord } from "@/server/clients";
+import { clientRemovalBlocker, getClientRecord } from "@/server/clients";
+import { canLock } from "@/domain/signoff";
+import { DiscardForm } from "@/app/discard-form";
 import { canCreateClient } from "@/domain/permissions";
 import { SAMPLE_CLIENT_NAME } from "@/server/sample-correction";
 import { SAMPLE_BANNER } from "@/ui/first-run";
@@ -20,7 +22,10 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   // Set by the removal of an engagement: its period only, and anything else is ignored.
   const removed = /^(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)$/.exec(String((await searchParams)?.removed ?? ""));
   const session = await getSession();
-  const client = await withFirm(await getDb(), session.firmId, (tx) => getClientRecord(tx, id));
+  const { client, blocker } = await withFirm(await getDb(), session.firmId, async (tx) => ({
+    client: await getClientRecord(tx, id),
+    blocker: canLock(session.role) ? await clientRemovalBlocker(tx, id) : null,
+  }));
   if (!client) notFound();
   const mayEdit = canCreateClient(session.role);
   const rows: [string, string | null][] = [
@@ -58,6 +63,20 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               ))}
             </dl>
           </Card>
+        )}
+        {canLock(session.role) && (
+          <div id="remove-client">
+            <Card title="Remove this client">
+              {blocker ? (
+                <p className="text-sm text-ink-muted">{blocker}</p>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-sm">The client and its details are removed for good. The firm&apos;s audit log keeps a record.</p>
+                  <DiscardForm clientId={client.id} clientName={client.name} />
+                </div>
+              )}
+            </Card>
+          </div>
         )}
         <p className="text-sm">
           <Link href="/" className="text-accent hover:underline">
