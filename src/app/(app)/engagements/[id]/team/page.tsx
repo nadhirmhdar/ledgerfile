@@ -7,8 +7,10 @@ import { listAreaAssignments } from "@/server/area-assignments";
 import { getEqReview } from "@/server/eq-review";
 import { todayIso } from "@/domain/client-requests";
 import { canLock } from "@/domain/signoff";
+import { DiscardForm } from "@/app/discard-form";
 import { EqReviewSection } from "@/ui/eq-review-section";
-import { EngagementFacts, PageHeader } from "@/ui/layout";
+import { Callout } from "@/ui/feedback";
+import { EngagementFacts, PageHeader, Section } from "@/ui/layout";
 import { TeamPanel } from "@/ui/team-panel";
 import { EngagementNav } from "../nav";
 
@@ -33,10 +35,12 @@ export default async function TeamAndSettingsPage({ params }: { params: Promise<
       people: await listAssignable(tx),
       areaAssignments: [...(await listAreaAssignments(tx, id)).values()],
       eq: await getEqReview(tx, id),
+      // Only asked for someone who could act on it; the function itself is the authority.
+      removal: canLock(session.role) && engagement.status === "open" && engagement.archivedAt === null ? { blocker: await repo.discardBlocker(tx, id) } : null,
     };
   });
   if (!data) notFound();
-  const { engagement, team, people, areaAssignments, eq } = data;
+  const { engagement, team, people, areaAssignments, eq, removal } = data;
   const open = engagement.status === "open";
 
   return (
@@ -61,6 +65,16 @@ export default async function TeamAndSettingsPage({ params }: { params: Promise<
           people={people}
           teamIds={[team.preparer?.id, team.reviewer?.id, team.partner?.id, ...areaAssignments.flatMap((a) => [a.preparer?.id, a.reviewer?.id])].filter((x): x is string => !!x)}
         />
+
+        {removal && (
+          <Section
+            id="remove-engagement"
+            title="Remove this engagement"
+            description="For an engagement added by mistake, or the sample. Everything in it is removed for good; the firm's audit log keeps a record. Locked and archived files cannot be removed here."
+          >
+            {removal.blocker ? <Callout variant="info">{removal.blocker}</Callout> : <DiscardForm engagementId={id} clientName={engagement.clientName} />}
+          </Section>
+        )}
       </div>
     </div>
   );

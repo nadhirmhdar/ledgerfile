@@ -15,8 +15,10 @@ import { count } from "@/ui/text";
 export const dynamic = "force-dynamic";
 
 /** One client's details. Someone who may add a client (a partner or the administrator) edits them; everyone else in the firm reads them. */
-export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ removed?: string | string[] }> }) {
   const { id } = await params;
+  // Set by the removal of an engagement: its period only, and anything else is ignored.
+  const removed = /^(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)$/.exec(String((await searchParams)?.removed ?? ""));
   const session = await getSession();
   const client = await withFirm(await getDb(), session.firmId, (tx) => getClientRecord(tx, id));
   if (!client) notFound();
@@ -34,6 +36,11 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     <div className="py-8 text-ink">
       <PageHeader breadcrumb={[{ label: "Clients", href: "/clients" }]} title={client.name} meta={<Fact label="Framework">{client.framework}</Fact>} subtitle={`${count(client.engagements, "engagement")}.`} />
       <div className="mt-6 max-w-3xl space-y-8">
+        {removed && (
+          <Callout variant="success">
+            The {removed[1]} to {removed[2]} engagement was removed.
+          </Callout>
+        )}
         {client.name === SAMPLE_CLIENT_NAME && <Callout variant="info">{SAMPLE_BANNER}</Callout>}
         {!mayEdit && <Callout variant="info">Only a partner or the administrator can change a client&apos;s details. They are shown as saved.</Callout>}
         {mayEdit ? (

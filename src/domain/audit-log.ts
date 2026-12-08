@@ -13,6 +13,7 @@ export const CAP_MESSAGE = (n: number, cap: number = EXPORT_CAP) =>
 
 /** What an action means in plain words. Keyed "entity:action" where the same code is used on several things, else by the action alone. */
 const LABEL: Record<string, string> = {
+  "engagement:discard": "Removed an engagement",
   "client:create": "Added a client",
   "client:update": "Changed a client's details",
   "engagement:create": "Created an engagement",
