@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { getDb, withFirm } from "@/server/db";
 import { getSession } from "@/server/session";
-import { listClientRows } from "@/server/clients";
+import { listClientRows, removedClientName } from "@/server/clients";
 import { canCreateClient } from "@/domain/permissions";
 import { yearEndText } from "@/domain/client-details";
 import { LinkButton } from "@/ui/button";
 import { clientsEmpty } from "@/ui/empty-states";
-import { EmptyState } from "@/ui/feedback";
+import { Callout, EmptyState } from "@/ui/feedback";
 import { SearchField } from "@/ui/form";
 import { PageHeader } from "@/ui/layout";
 import { Table, TCell, THead, TRow } from "@/ui/table";
@@ -15,11 +15,15 @@ import { count } from "@/ui/text";
 export const dynamic = "force-dynamic";
 
 /** The firm's clients, with a search. Anyone in the firm can read it; the details are edited on each client's page by someone who may add a client. */
-export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
-  const raw = (await searchParams).q;
+export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string | string[]; removed?: string | string[] }> }) {
+  const { q: raw, removed } = await searchParams;
   const q = (Array.isArray(raw) ? raw[0] : raw) ?? "";
   const session = await getSession();
-  const clients = await withFirm(await getDb(), session.firmId, (tx) => listClientRows(tx, q));
+  // After a removal: only the client's id is in the address, and the name comes from the audit entry.
+  const { clients, gone } = await withFirm(await getDb(), session.firmId, async (tx) => ({
+    clients: await listClientRows(tx, q),
+    gone: typeof removed === "string" ? await removedClientName(tx, removed) : null,
+  }));
   const mayAdd = canCreateClient(session.role);
   const empty = clientsEmpty({ searching: q.trim() !== "", mayAdd });
   return (
@@ -35,6 +39,11 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           ) : undefined
         }
       />
+      {gone && (
+        <Callout variant="success" className="mt-6">
+          {gone} was removed.
+        </Callout>
+      )}
       <form method="get" action="/clients" role="search" className="mt-6 flex flex-wrap items-end gap-3">
         <SearchField id="client-search" label="Search clients" defaultValue={q} placeholder="Name or licence number" className="min-w-0 flex-1 sm:max-w-sm" />
         {q.trim() && (

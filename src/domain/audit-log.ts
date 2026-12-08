@@ -15,6 +15,7 @@ export const CAP_MESSAGE = (n: number, cap: number = EXPORT_CAP) =>
 const LABEL: Record<string, string> = {
   "engagement:discard": "Removed an engagement",
   "client:create": "Added a client",
+  "client:remove": "Removed a client",
   "client:update": "Changed a client's details",
   "engagement:create": "Created an engagement",
   "journal_entry:create": "Posted a journal entry",
