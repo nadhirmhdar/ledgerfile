@@ -141,6 +141,11 @@ export async function insertClient(tx: Tx, s: Session, name: string, details?: C
   return rows[0].id;
 }
 
+/** Mark a client as the invented sample. Only the two paths that create the sample call this; no form or import can. */
+export async function markSampleClient(tx: Tx, clientId: string): Promise<void> {
+  await tx.query("update clients set sample_added_at = now() where id = $1", [clientId]);
+}
+
 const ENGAGEMENT_SELECT = `
   select e.id, e.client_id as "clientId", c.name as "clientName",
          to_char(e.period_start, 'YYYY-MM-DD') as "periodStart", to_char(e.period_end, 'YYYY-MM-DD') as "periodEnd",

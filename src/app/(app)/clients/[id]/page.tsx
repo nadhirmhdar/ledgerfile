@@ -6,7 +6,6 @@ import { clientRemovalBlocker, getClientRecord } from "@/server/clients";
 import { canLock } from "@/domain/signoff";
 import { DiscardForm } from "@/app/discard-form";
 import { canCreateClient } from "@/domain/permissions";
-import { SAMPLE_CLIENT_NAME } from "@/server/sample-correction";
 import { SAMPLE_BANNER } from "@/ui/first-run";
 import { DETAIL_LABEL, yearEndText } from "@/domain/client-details";
 import { ClientEditForm } from "@/app/client-edit-form";
@@ -46,7 +45,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             The {removed[1]} to {removed[2]} engagement was removed.
           </Callout>
         )}
-        {client.name === SAMPLE_CLIENT_NAME && <Callout variant="info">{SAMPLE_BANNER}</Callout>}
+        {client.sample && <Callout variant="info">{SAMPLE_BANNER}</Callout>}
         {!mayEdit && <Callout variant="info">Only a partner or the administrator can change a client&apos;s details. They are shown as saved.</Callout>}
         {mayEdit ? (
           <Card title="Details" description="All optional. The year-end suggests the period of a new engagement, and the address is printed on the engagement letter. Nothing here is checked against any outside register.">

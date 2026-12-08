@@ -222,24 +222,23 @@ describe("the sample banner", () => {
     const without = pages.filter((p) => !readFileSync(p, "utf8").includes("EngagementNav")).map((p) => p.replaceAll("\\", "/"));
     expect(without).toEqual([]);
   });
-  it("the known limit: rename the sample and the banner goes, the sample is offered again, and the old one counts as a real client and engagement", async () => {
-    const e = await engagementOf(9, SAMPLE_CLIENT_NAME).catch(() => null);
-    expect(e).toBeNull();
+  it("a renamed sample is still the sample: banner, added, not offered again, and not counted as a real client", async () => {
     await inFirm(9, (tx) => addSampleEngagement(tx, as(9, "partner")));
     const id = await engagementOf(9, SAMPLE_CLIENT_NAME);
+    await db.query("update clients set name = $2 where firm_id = $1 and name = $3", [firmId(9), "Renamed Invented Trading LLC", SAMPLE_CLIENT_NAME]);
     expect(await nav(9, id)).toContain(SAMPLE_BANNER);
-    await db.query("update clients set name = $2 where firm_id = $1 and name = $3", [firmId(9), "Falcon Trading LLC", SAMPLE_CLIENT_NAME]);
-    expect(await nav(9, id)).not.toContain(SAMPLE_BANNER);
     const state = await inFirm(9, (tx) => loadFirstRunState(tx, "partner"));
-    expect(state).toMatchObject({ sampleExists: false, realClients: 1, realEngagements: 2 });
-    expect(showChecklist(state, false)).toBe(false);
-    expect(firstRunItems(state).find((i) => i.key === "sample")!.button).toBe("sample");
-    // Offered again, and it adds a second sample: the price of matching by name.
-    expect((await inFirm(9, (tx) => addSampleEngagement(tx, as(9, "partner")))).created).toBe(true);
+    expect(state).toMatchObject({ sampleExists: true, realClients: 0, realEngagements: 0 });
+    expect(firstRunItems(state).find((i) => i.key === "sample")!.button).toBeNull();
+    expect(await inFirm(9, (tx) => addSampleEngagement(tx, as(9, "partner")))).toEqual({ created: false, engagementId: id });
   });
-  it("a rename that only changes case still meets the duplicate-name check, so the second sample is refused with its normal message", async () => {
-    await inFirm(12, (tx) => addSampleEngagement(tx, as(12, "partner")));
-    await db.query("update clients set name = $2 where firm_id = $1", [firmId(12), SAMPLE_CLIENT_NAME.toUpperCase()]);
+  it("a client typed with the sample's exact name is a real client, and the sample is then refused with the duplicate-name message", async () => {
+    const client = await inFirm(12, (tx) => repo.createClient(tx, as(12, "partner"), SAMPLE_CLIENT_NAME));
+    const id = await inFirm(12, (tx) => repo.createEngagement(tx, as(12, "partner"), client, "2025-01-01", "2025-12-31"));
+    expect(await nav(12, id)).not.toContain(SAMPLE_BANNER);
+    const state = await inFirm(12, (tx) => loadFirstRunState(tx, "partner"));
+    expect(state).toMatchObject({ sampleExists: false, realClients: 1, realEngagements: 1 });
+    expect(firstRunItems(state).find((i) => i.key === "sample")!.button).toBe("sample");
     await expect(inFirm(12, (tx) => addSampleEngagement(tx, as(12, "partner")))).rejects.toThrow(/already a client/);
   });
 });

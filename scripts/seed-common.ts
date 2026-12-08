@@ -18,11 +18,12 @@ async function load(file: string) {
 
 export async function loadSampleClient(db: Db): Promise<void> {
   await withFirm(db, DEV_FIRM_ID, async (tx) => {
-    if ((await repo.listClients(tx)).some((c) => c.name === "Falcon Trading LLC (sample)")) {
+    if ((await tx.query("select 1 from clients where sample_added_at is not null")).rows.length > 0) {
       console.log("Sample client already present; nothing to do.");
       return;
     }
     const client = await repo.createClient(tx, session, "Falcon Trading LLC (sample)");
+    await repo.markSampleClient(tx, client);
     const e2024 = await repo.createEngagement(tx, session, client, "2024-01-01", "2024-12-31");
     console.log("2024:", await repo.importTrialBalance(tx, session, e2024, "falcon-tb-2024.xlsx", await load("falcon-tb-2024.xlsx")));
     await repo.approveAllMappings(tx, session, e2024);
