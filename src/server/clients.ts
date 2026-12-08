@@ -24,9 +24,11 @@ export interface ClientRecord extends ClientDetails {
   name: string;
   framework: string;
   engagements: number;
+  /** The invented sample, flagged when it was added; its name may have been changed since. */
+  sample: boolean;
 }
 
-const SELECT = `select c.id, c.name, c.framework, c.licence_number as "licenceNumber", c.licensing_authority as "licensingAuthority",
+const SELECT = `select c.id, c.name, c.framework, c.sample_added_at is not null as sample, c.licence_number as "licenceNumber", c.licensing_authority as "licensingAuthority",
   c.tax_registration_number as "taxRegistrationNumber", c.year_end as "yearEnd", c.address, c.contact_name as "contactName", c.contact_email as "contactEmail",
   (select count(*)::int from engagements e where e.client_id = c.id) as engagements
   from clients c`;

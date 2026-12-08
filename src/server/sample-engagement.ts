@@ -19,11 +19,11 @@ export async function addSampleEngagement(
   data: { y2024: TbAccount[]; y2025: TbAccount[] } = { y2024: SAMPLE_TB_2024, y2025: SAMPLE_TB_2025 },
 ): Promise<{ created: boolean; engagementId: string | null }> {
   const existing = await tx.query<{ id: string }>(
-    "select e.id from clients c left join engagements e on e.client_id = c.id and e.period_end = '2025-12-31' where c.name = $1 order by e.period_end desc limit 1",
-    [SAMPLE_CLIENT_NAME],
+    "select e.id from clients c left join engagements e on e.client_id = c.id and e.period_end = '2025-12-31' where c.sample_added_at is not null order by e.period_end desc limit 1",
   );
   if (existing.rows.length > 0) return { created: false, engagementId: existing.rows[0].id };
   const client = await repo.createClient(tx, s, SAMPLE_CLIENT_NAME);
+  await repo.markSampleClient(tx, client);
   const e2024 = await repo.createEngagement(tx, s, client, "2024-01-01", "2024-12-31");
   await repo.importTrialBalance(tx, s, e2024, SAMPLE_FILE_2024, data.y2024);
   await repo.approveAllMappings(tx, s, e2024);

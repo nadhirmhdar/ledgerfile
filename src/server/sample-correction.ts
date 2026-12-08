@@ -33,7 +33,7 @@ export async function correctSampleRetainedEarnings(db: Db): Promise<SampleCorre
   const session: repo.Session = { firmId: DEV_FIRM_ID, userId: DEV_USER_ID, role: "admin" };
   return withFirm(db, DEV_FIRM_ID, async (tx): Promise<SampleCorrection> => {
     const stop = (why: string): SampleCorrection => ({ changed: false, line: `${prefix} nothing changed: ${why}` });
-    const clients = await tx.query<{ id: string }>("select id from clients where name = $1", [SAMPLE_CLIENT_NAME]);
+    const clients = await tx.query<{ id: string }>("select id from clients where sample_added_at is not null");
     if (clients.rows.length === 0) return { changed: false, line: `${prefix} no sample client here; nothing to do` };
     if (clients.rows.length > 1) return stop("more than one sample client");
     const engagements = await tx.query<{ id: string; status: string; archived: boolean }>(
