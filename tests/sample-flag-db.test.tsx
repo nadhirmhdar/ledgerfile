@@ -59,8 +59,9 @@ describe("the flag", () => {
   }, 240_000);
 
   it("is never set by adding or importing a client, whatever its name", async () => {
-    const id = await as(b, (tx) => repo.createClient(tx, b, SAMPLE_CLIENT_NAME));
-    await as(b, (tx) => importClients(tx, b, ["Falcon Trading LLC 2 (sample)"]));
+    expect((await as(b, (tx) => importClients(tx, b, [SAMPLE_CLIENT_NAME]))).added).toBe(1);
+    await as(b, (tx) => repo.createClient(tx, b, "Falcon Trading LLC 2 (sample)"));
+    const id = await idOf(B, SAMPLE_CLIENT_NAME);
     expect(await flagged(B)).toEqual([]);
     session = { ...b, name: "Sam partner" };
     expect(await page(id)).not.toContain(SAMPLE_BANNER);
