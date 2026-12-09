@@ -53,7 +53,7 @@ function toInput(core: NonNullable<Awaited<ReturnType<typeof readCore>>>, engage
       approvalNotReady: audit.approval.notReady,
     },
     review: {
-      leadSheets: overview.leadSheets.map((l) => ({ prepared: l.preparer !== null, reviewed: l.reviewer !== null })),
+      leadSheets: overview.leadSheets.filter((l) => l.needsSignOff).map((l) => ({ prepared: l.preparer !== null, reviewed: l.reviewer !== null })),
       openPoints: overview.points.filter((p) => p.status === "open").length,
       ready: overview.readiness.ready,
       blockers: overview.readiness.blockers,

@@ -46,14 +46,15 @@ export interface LockReadiness {
 export function lockReadiness(input: {
   statementsClean: boolean;
   failedChecks: string[];
-  leadSheets: { name: string; prepared: boolean; reviewed: boolean }[];
+  leadSheets: { name: string; prepared: boolean; reviewed: boolean; needed?: boolean }[];
   openPoints: number;
 }): LockReadiness {
   const blockers: string[] = [];
   if (input.leadSheets.length === 0) blockers.push("No trial balance has been imported.");
   if (!input.statementsClean) blockers.push(...input.failedChecks.map((c) => `Statement check failed: ${c}.`));
-  const unprepared = input.leadSheets.filter((l) => !l.prepared).length;
-  const unreviewed = input.leadSheets.filter((l) => !l.reviewed).length;
+  const needed = input.leadSheets.filter((l) => l.needed !== false);
+  const unprepared = needed.filter((l) => !l.prepared).length;
+  const unreviewed = needed.filter((l) => !l.reviewed).length;
   if (unprepared > 0) blockers.push(`${unprepared} lead sheet(s) are not signed as prepared.`);
   if (unreviewed > 0) blockers.push(`${unreviewed} lead sheet(s) are not signed as reviewed.`);
   if (input.openPoints > 0) blockers.push(`${input.openPoints} review point(s) are still open.`);

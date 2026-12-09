@@ -3,7 +3,11 @@ import { count } from "./text";
 
 /** How the lead sheets page shows each sheet's sign-off, read-only. The forms to sign are on the review page. Pure. */
 
+/** Shown on a lead sheet whose group has no balance in either year. */
+export const NO_BALANCE_NOTE = "No balance in either year: sign-off is not required.";
+
 export interface SignOffState {
+  needsSignOff?: boolean;
   preparer: unknown | null;
   reviewer: unknown | null;
   openPoints: number;
@@ -26,7 +30,8 @@ export function signBadge(s: Pick<SignOffState, "preparer" | "reviewer">): SignB
 export const openPointsLabel = (n: number): string | null => (n > 0 ? count(n, "open point") : null);
 
 /** One summary line for the page: how many sheets are reviewed, prepared, and how many open points there are in all. */
-export function signOffSentence(sheets: SignOffState[]): string {
+export function signOffSentence(all: SignOffState[]): string {
+  const sheets = all.filter((s) => s.needsSignOff !== false);
   if (sheets.length === 0) return "";
   const reviewed = sheets.filter((s) => s.reviewer).length;
   const prepared = sheets.filter((s) => s.preparer && !s.reviewer).length;

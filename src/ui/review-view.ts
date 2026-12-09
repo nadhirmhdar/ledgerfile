@@ -87,7 +87,8 @@ export function signCell(c: {
 }
 
 /** How many lead sheets are prepared and reviewed, for the summary above the table. */
-export function signOffProgress(sheets: { preparer: unknown | null; reviewer: unknown | null }[]): { total: number; prepared: number; reviewed: number; text: string } {
+export function signOffProgress(all: { preparer: unknown | null; reviewer: unknown | null; needsSignOff?: boolean }[]): { total: number; prepared: number; reviewed: number; text: string } {
+  const sheets = all.filter((s) => s.needsSignOff !== false);
   const total = sheets.length;
   const prepared = sheets.filter((s) => s.preparer).length;
   const reviewed = sheets.filter((s) => s.reviewer).length;

@@ -10,7 +10,7 @@ import { formatAmount } from "@/domain/money";
 import { Badge, StatusBadge } from "@/ui/badge";
 import { Callout, EmptyState } from "@/ui/feedback";
 import { buttonClass, LinkButton } from "@/ui/button";
-import { openPointsLabel, signBadge, signOffSentence } from "@/ui/leadsheet-view";
+import { NO_BALANCE_NOTE, openPointsLabel, signBadge, signOffSentence } from "@/ui/leadsheet-view";
 import { PageHeader, Section, EngagementFacts } from "@/ui/layout";
 import { OpenOnHash } from "@/ui/open-on-hash";
 import { SummaryChevron, summaryRow } from "@/ui/summary-cue";
@@ -41,7 +41,7 @@ export default async function LeadSheetsPage({ params }: { params: Promise<{ id:
   const signOf = new Map((overview?.leadSheets ?? []).map((l) => [l.groupCode, l]));
   const stateOf = (code: string) => {
     const r = signOf.get(code);
-    return { preparer: r?.preparer ?? null, reviewer: r?.reviewer ?? null, openPoints: r?.openPoints ?? 0 };
+    return { needsSignOff: r?.needsSignOff, preparer: r?.preparer ?? null, reviewer: r?.reviewer ?? null, openPoints: r?.openPoints ?? 0 };
   };
   const signSummary = signOffSentence(set.sheets.map((sh) => stateOf(sh.groupCode)));
 
@@ -235,13 +235,14 @@ export default async function LeadSheetsPage({ params }: { params: Promise<{ id:
 }
 
 /** A lead sheet's sign-off state, read-only: a status with words, and the open review points when there are any. */
-function SignCell({ state }: { state: { preparer: unknown | null; reviewer: unknown | null; openPoints: number } }) {
+function SignCell({ state }: { state: { needsSignOff?: boolean; preparer: unknown | null; reviewer: unknown | null; openPoints: number } }) {
   const badge = signBadge(state);
   const points = openPointsLabel(state.openPoints);
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <StatusBadge status={badge.status} label={badge.label} />
       {points && <Badge tone="warning">{points}</Badge>}
+      {state.needsSignOff === false && <span className="text-sm text-ink-muted">{NO_BALANCE_NOTE}</span>}
     </span>
   );
 }

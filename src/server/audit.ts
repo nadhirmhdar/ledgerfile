@@ -2,6 +2,7 @@ import type { Tx } from "./db";
 import { getFirmAreas } from "./firm-methodology";
 import { audit as log, canSelfReviewAudit, getEngagement, listAccounts, type Session } from "./repo";
 import { canLock, canReview } from "../domain/signoff";
+import { groupsWithBalance } from "../domain/leadsheet";
 import { buildStatements } from "../domain/statements";
 import { needsFinishing, presentationBalance, scheduleBlockers, type ScheduleState } from "../domain/test-schedule";
 import { confirmationBlockers, confirmationState } from "../domain/confirmations";
@@ -206,7 +207,7 @@ export async function setAuditEnabled(tx: Tx, s: Session, engagementId: string, 
 
 async function scope(tx: Tx, engagementId: string) {
   const accounts = (await listAccounts(tx, engagementId)).map((a) => ({ ...a, closingMinor: a.closingMinor + a.adjustmentMinor }));
-  const used = new Set(accounts.filter((a) => a.groupCode && (a.closingMinor !== 0 || (a.priorMinor ?? 0) !== 0)).map((a) => a.groupCode as string));
+  const used = groupsWithBalance(accounts);
   // The firm's own areas: the library with the firm's edits and hidden procedures applied. With no edits, exactly the library.
   return { accounts, areas: accounts.length === 0 ? [] : areasInScope(used, await getFirmAreas(tx)) };
 }
