@@ -61,6 +61,7 @@ export default async function TeamAndSettingsPage({ params }: { params: Promise<
           engagementId={id}
           review={eq}
           userId={session.userId}
+          role={session.role}
           canSet={canLock(session.role) && open}
           open={open}
           people={people}

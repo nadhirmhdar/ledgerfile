@@ -1,8 +1,9 @@
 import type { Tx } from "./db";
 import { audit, type Session } from "./repo";
-import { canLock, type Role } from "../domain/signoff";
+import type { Role } from "../domain/signoff";
 import {
   confirmationKey,
+  mayConcludeIndependence,
   MAX_TEXT,
   NOTE_NEEDED,
   NOT_ON_TEAM,
@@ -119,7 +120,7 @@ export interface ConclusionInput {
 /** The engagement partner's conclusion for a stage. Only that person may record it, and they must still hold partner rights. */
 export async function recordConclusion(tx: Tx, s: Session, engagementId: string, input: ConclusionInput): Promise<void> {
   const { partnerId, role } = await openEngagement(tx, s, engagementId);
-  if (partnerId !== s.userId || !canLock(role)) throw new Error(ONLY_PARTNER);
+  if (!mayConcludeIndependence({ partnerId, userId: s.userId, role })) throw new Error(ONLY_PARTNER);
   if (!isStage(input.stage)) throw new Error("Choose planning or completion.");
   if (input.conclusion !== "met" && input.conclusion !== "not_met") throw new Error("Choose a conclusion.");
   const note = input.note.trim();

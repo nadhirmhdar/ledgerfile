@@ -1,3 +1,4 @@
+import { canLock, type Role } from "./signoff";
 import type { Check } from "./statements";
 
 /**
@@ -28,6 +29,9 @@ export const NOT_CONFIRMED = "Not confirmed";
 export const NOT_ON_TEAM = "Only a person on this engagement's team can confirm independence for it.";
 export const ONLY_YOURSELF = "Each person confirms for themselves. Nobody can record for another person.";
 export const ONLY_PARTNER = "Only the engagement partner can record this conclusion.";
+
+/** The one rule for recording a conclusion, used by the server and by the page: the engagement partner, while their role still carries partner rights. */
+export const mayConcludeIndependence = (p: { partnerId: string | null; userId: string; role: Role }): boolean => p.partnerId === p.userId && canLock(p.role);
 export const THREATS_NEEDED = "Say what the threats are and what safeguards apply, in up to 2,000 characters each.";
 export const NOTE_NEEDED = "Add a note of up to 2,000 characters with the conclusion.";
 export const TEXT_TOO_LONG = "The text is too long: the most is 2,000 characters.";

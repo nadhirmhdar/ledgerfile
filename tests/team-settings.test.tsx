@@ -104,7 +104,7 @@ describe("wording that pointed at the overview", () => {
     );
     expect(approvals).toContain(`href="/engagements/${ID}/team"`);
     expect(approvals).not.toContain("Team panel");
-    const independence = renderToStaticMarkup(<IndependenceSection engagementId={ID} data={{ members: [], latest: new Map(), threats: [], conclusions: [], partnerId: null } as never} userId="x" open />);
+    const independence = renderToStaticMarkup(<IndependenceSection engagementId={ID} data={{ members: [], latest: new Map(), threats: [], conclusions: [], partnerId: null } as never} userId="x" role="preparer" open />);
     expect(independence).toContain(`href="/engagements/${ID}/team"`);
     expect(independence).not.toContain("team above");
   });

@@ -1,7 +1,7 @@
 import type { Tx } from "./db";
 import { audit, type Session } from "./repo";
 import { canLock, canReview, type Role } from "../domain/signoff";
-import { EQ_NOT_ON, EQ_NOT_REVIEWER, EQ_NOTE_TOO_LONG, EQ_ONLY_NAMED, EQ_ON_TEAM, EQ_SET_REFUSAL, MAX_EQ_NOTE, type EqReview } from "../domain/eq-review";
+import { EQ_NOT_ON, EQ_NOT_REVIEWER, EQ_NOTE_TOO_LONG, EQ_ONLY_NAMED, EQ_ON_TEAM, EQ_SET_REFUSAL, MAX_EQ_NOTE, mayActAsEqReviewer, type EqReview } from "../domain/eq-review";
 import { PERSON_REFUSAL } from "../domain/my-work";
 
 /**
@@ -96,7 +96,7 @@ async function namedReviewer(tx: Tx, s: Session, engagementId: string): Promise<
   const who = await openEngagement(tx, s, engagementId);
   const r = await getEqReview(tx, engagementId);
   if (!r.required) throw new Error(EQ_NOT_ON);
-  if (r.reviewer?.id !== s.userId || !who.active || !canReview(who.role)) throw new Error(EQ_ONLY_NAMED);
+  if (!mayActAsEqReviewer({ review: r, userId: s.userId, role: who.role, active: who.active })) throw new Error(EQ_ONLY_NAMED);
   return r;
 }
 

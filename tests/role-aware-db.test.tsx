@@ -157,6 +157,20 @@ describe("role-aware screens", () => {
       for (const who of ["preparer", "preparer2", "reviewer", "partner", "admin"] as const) expect(shown[who], who).toBe(await accepts(who));
       expect(canReview("preparer")).toBe(false);
     });
+    it("a contributor who is not the preparer is not offered it and the server refuses them; the preparer and every reviewer are (slice 21)", async () => {
+      // preparer2 changes it (becoming a contributor, which clears the preparation), then the preparer prepares it again.
+      await inTx((tx) => conf.addReminder(tx, as("preparer2"), confirmation, "2025-06-10", "2025-06-15"));
+      await prepare();
+      const seen = async (who: R | "preparer2") => (await inTx((tx) => conf.listConfirmations(tx, on, U[who]))).find((c) => c.id === confirmation)!;
+      expect(await seen("preparer2")).toMatchObject({ viewerWorkedOnIt: true, viewerPrepared: false });
+      expect(await seen("preparer")).toMatchObject({ viewerWorkedOnIt: true, viewerPrepared: true });
+      expect(await seen("reviewer")).toMatchObject({ viewerWorkedOnIt: false, viewerPrepared: false });
+      expect(Object.keys(await seen("preparer"))).not.toContain("preparedBy");
+      for (const who of ["preparer", "preparer2", "reviewer", "partner", "admin"] as const) {
+        const offered = mayWithdrawPreparation(as(who).role, (await seen(who)).viewerPrepared);
+        expect(offered, `server, ${who}`).toBe(await accepts(who));
+      }
+    });
   });
 
   describe("the pages", () => {
