@@ -9,7 +9,7 @@ import { getAdoption } from "./methodology-adoption";
 import { getPriorYearChecks } from "./prior-year-checks";
 import { checkLockReason, signedComparativesDifference } from "../domain/prior-year-checks";
 import { lockAdoption } from "../domain/methodology-adoption";
-import { buildLeadSheets } from "../domain/leadsheet";
+import { buildLeadSheets, groupsWithBalance, needsSignOff } from "../domain/leadsheet";
 import { buildStatements } from "../domain/statements";
 import { buildStatementPack, packBlockers } from "../domain/statement-pack";
 import { GROUP_BY_CODE } from "../domain/groups";
@@ -29,6 +29,8 @@ export interface LeadSheetReview {
   groupCode: string;
   groupName: string;
   closingMinor: number;
+  /** False while the group has no balance in either year: signing is then possible but not required. */
+  needsSignOff: boolean;
   preparer: { userId: string; name: string; at: string } | null;
   reviewer: { userId: string; name: string; at: string } | null;
   openPoints: number;
@@ -99,6 +101,7 @@ export async function getOverview(tx: Tx, engagementId: string): Promise<ReviewO
 
   const accounts = (await listAccounts(tx, engagementId)).map((a) => ({ ...a, closingMinor: a.closingMinor + a.adjustmentMinor }));
   const sheets = buildLeadSheets(accounts).sheets;
+  const withBalance = groupsWithBalance(accounts);
   const statements = buildStatements(accounts, { borrowingsCurrent: { current: lock.rows[0].splitCurrent, prior: lock.rows[0].splitPrior } });
   // The pack's own error checks (cash flow, equity, profit across the statements, note totals) stop a lock like the base checks. The placeholder warning never does.
   const consistency = packBlockers(buildStatementPack(accounts, { borrowingsCurrent: { current: lock.rows[0].splitCurrent, prior: lock.rows[0].splitPrior } }).checks);
@@ -146,6 +149,7 @@ export async function getOverview(tx: Tx, engagementId: string): Promise<ReviewO
     groupCode: sh.groupCode,
     groupName: sh.groupName,
     closingMinor: sh.closingMinor,
+    needsSignOff: needsSignOff(sh.groupCode, withBalance),
     preparer: find(sh.groupCode, "preparer"),
     reviewer: find(sh.groupCode, "reviewer"),
     openPoints: openFor(sh.groupCode),
@@ -170,7 +174,7 @@ export async function getOverview(tx: Tx, engagementId: string): Promise<ReviewO
     readiness: lockReadiness({
       statementsClean: statements.clean && consistency.length === 0,
       failedChecks: [...statements.checks.filter((c) => !c.passed).map((c) => c.label), ...consistency],
-      leadSheets: leadSheets.map((l) => ({ name: l.groupName, prepared: !!l.preparer, reviewed: !!l.reviewer })),
+      leadSheets: leadSheets.map((l) => ({ name: l.groupName, prepared: !!l.preparer, reviewed: !!l.reviewer, needed: l.needsSignOff })),
       openPoints: points.rows.filter((p) => p.status === "open").length,
     }),
   };

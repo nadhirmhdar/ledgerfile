@@ -35,6 +35,7 @@ import { IndependenceWarning } from "@/ui/independence-warning";
 import { ARCHIVE_IRREVERSIBLE, ARCHIVE_PREVENTS, ARCHIVE_STAYS, archiveSection, deadlineView } from "@/ui/archive-view";
 import { Card, PageHeader, Section, EngagementFacts } from "@/ui/layout";
 import { ToDoRows } from "@/ui/todo-rows";
+import { NO_BALANCE_NOTE } from "@/ui/leadsheet-view";
 import { openPointsPill, pointControls, readinessView, signCell, signOffProgress, type Level } from "@/ui/review-view";
 import { Table, TCell, THead, TRow } from "@/ui/table";
 import { count } from "@/ui/text";
@@ -284,6 +285,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                           <Link href={`${base}/lead-sheets#ls-${sheet.groupCode}`} className="rounded-sm text-accent hover:underline">
                             {sheet.groupName}
                           </Link>
+                          {!sheet.needsSignOff && <p className="text-sm text-ink-muted">{NO_BALANCE_NOTE}</p>}
                         </TCell>
                         <TCell numeric>{formatAmount(sheet.closingMinor)}</TCell>
                         <TCell>{cell(sheet, "preparer")}</TCell>
@@ -308,6 +310,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                         </p>
                         <p className="shrink-0 text-sm text-ink tabular-nums">{formatAmount(sheet.closingMinor)}</p>
                       </div>
+                      {!sheet.needsSignOff && <p className="mt-1 text-sm text-ink-muted">{NO_BALANCE_NOTE}</p>}
                       <div className="mt-1.5 flex flex-wrap items-start gap-x-4 gap-y-1.5 text-sm">
                         <div className="flex flex-wrap items-center gap-x-1.5">
                           <span className="text-ink-muted">Prepared</span>

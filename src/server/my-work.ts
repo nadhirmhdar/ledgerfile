@@ -1,8 +1,9 @@
 import type { Tx } from "./db";
-import type { Session } from "./repo";
+import { listAccounts, type Session } from "./repo";
 import { areaCodesInScope, PROCEDURE_AWAITING_REVIEW } from "./audit";
 import { CHECKLIST_BY_CODE, countsTowardWork } from "../domain/audit";
 import { GROUP_BY_CODE } from "../domain/groups";
+import { groupsWithBalance, needsSignOff } from "../domain/leadsheet";
 import { effectiveTeam } from "../domain/area-assignments";
 import { listApprovals } from "./partner-approvals";
 import { APPROVAL_KINDS, APPROVAL_LABEL, isCurrent } from "../domain/partner-approvals";
@@ -110,7 +111,13 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
   const sched = by(schedules.rows.filter(inScope));
   const conf = by(confirmations.rows);
   const pts = by(points.rows);
-  const sheets = by(signOffs.rows);
+  // A lead sheet with no balance in either year does not need a reviewer, so it is not listed.
+  const signRows: typeof signOffs.rows = [];
+  for (const id of new Set(signOffs.rows.map((r) => r.engagementId))) {
+    const withBalance = groupsWithBalance((await listAccounts(tx, id)).map((a) => ({ ...a, closingMinor: a.closingMinor + a.adjustmentMinor })));
+    signRows.push(...signOffs.rows.filter((r) => r.engagementId === id && needsSignOff(r.target, withBalance)));
+  }
+  const sheets = by(signRows);
   const owned = by(areaRows.rows);
   const approvalsOf = await listApprovals(tx, ids);
 

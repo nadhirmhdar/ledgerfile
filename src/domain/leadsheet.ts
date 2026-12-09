@@ -77,3 +77,14 @@ export function buildLeadSheets(accounts: MappedAccount[]): LeadSheetSet {
   const counted = sheets.reduce((n, sh) => n + sh.accounts.length, 0) + unmapped.length;
   return { sheets, unmapped, totalMinor, tiesToTrialBalance: totalMinor === tbTotal && counted === accounts.length };
 }
+
+/**
+ * The groups that have a balance: some account in the group is not zero in either year. The balances are the adjusted ones (closing plus journal
+ * adjustments), the same basis the audit scope uses. The test is per account, so a group whose accounts net to zero but are not each zero still counts.
+ */
+export function groupsWithBalance(accounts: { groupCode: string | null; closingMinor: number; priorMinor: number | null }[]): Set<string> {
+  return new Set(accounts.filter((a) => a.groupCode && (a.closingMinor !== 0 || (a.priorMinor ?? 0) !== 0)).map((a) => a.groupCode as string));
+}
+
+/** A lead sheet needs signing, as prepared and as reviewed, only while its own group has a balance in either year. Signing a nil one stays possible. */
+export const needsSignOff = (groupCode: string, withBalance: ReadonlySet<string>): boolean => withBalance.has(groupCode);
