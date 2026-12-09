@@ -1,3 +1,5 @@
+import { canReview, type Role } from "./signoff";
+
 /**
  * The optional engagement quality review (owner decision B2, 2026-11-26). Pure: it reads nothing and changes nothing, so the server, the Team panel,
  * the lock and My work use the same words and the same rule. Off by default; when on, the file cannot be locked until the named reviewer signs.
@@ -21,6 +23,9 @@ export interface EqReview {
   reviewerOnTeam: boolean;
   signed: { by: string; at: string; note: string | null } | null;
 }
+
+/** The one rule for signing or withdrawing, used by the server and by the page: the named reviewer, still active and still a reviewer or above, while the review is on. */
+export const mayActAsEqReviewer = (p: { review: EqReview; userId: string; role: Role; active: boolean }): boolean => p.review.required && p.review.reviewer?.id === p.userId && p.active && canReview(p.role);
 
 /** "Engagement quality review: off", or "on, reviewer NAME, signed DATE / not yet signed". */
 export function eqSummary(r: EqReview): string {

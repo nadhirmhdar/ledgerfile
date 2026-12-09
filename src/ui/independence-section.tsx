@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { ConcludeIndependenceForm, ConfirmIndependenceForm } from "@/app/independence-forms";
-import { CONCLUSION_LABEL, confirmationKey, STAGE_LABEL, STAGES, statusWords, type Independence, type Stage } from "@/domain/independence";
+import { CONCLUSION_LABEL, confirmationKey, mayConcludeIndependence, STAGE_LABEL, STAGES, statusWords, type Independence, type Stage } from "@/domain/independence";
+import type { Role } from "@/domain/signoff";
 import { Section } from "./layout";
 
 /**
  * Independence, under the team: each team member's planning and completion status, any threats noted with their safeguards, the partner's conclusion
  * for each stage, and, on an open file, the forms for the signed-in person (their own confirmation) and the engagement partner (the conclusion).
  */
-export function IndependenceSection({ engagementId, data, userId, open }: { engagementId: string; data: Independence; userId: string; open: boolean }) {
+export function IndependenceSection({ engagementId, data, userId, role, open }: { engagementId: string; data: Independence; userId: string; role: Role; open: boolean }) {
   const onTeam = data.members.some((m) => m.id === userId);
   const isPartner = data.partnerId === userId;
+  const mayConclude = mayConcludeIndependence({ partnerId: data.partnerId, userId, role });
   const firstMissing = (has: (s: Stage) => boolean): Stage => STAGES.find((s) => !has(s)) ?? "completion";
   return (
     <Section title="Independence" id="independence" description="Each person on the team confirms for themselves at planning and again at completion, and the engagement partner concludes. Nothing carries to a later year.">
@@ -77,7 +79,10 @@ export function IndependenceSection({ engagementId, data, userId, open }: { enga
             <ConfirmIndependenceForm engagementId={engagementId} firstStage={firstMissing((s) => data.latest.has(confirmationKey(userId, s)))} />
           </div>
         )}
-        {open && isPartner && (
+        {open && isPartner && !mayConclude && (
+          <p className="text-sm text-ink-muted">You are the engagement partner here, but your role no longer allows recording the conclusion. A firm administrator can change your role, or a partner can change the engagement partner on Team and settings.</p>
+        )}
+        {open && mayConclude && (
           <div className="rounded-lg border border-border bg-surface p-4 shadow-card sm:p-6">
             <h3 className="mb-3 text-sm font-semibold text-ink">Record the conclusion</h3>
             <ConcludeIndependenceForm engagementId={engagementId} firstStage={firstMissing((s) => !!data.conclusions[s])} />

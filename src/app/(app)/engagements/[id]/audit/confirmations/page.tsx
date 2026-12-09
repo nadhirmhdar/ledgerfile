@@ -597,7 +597,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
                                             </Button>
                                           </ActionForm>
                                         )}
-                                        {editable && c.preparedByName && mayWithdrawPreparation(session.role, c.viewerWorkedOnIt) && (
+                                        {editable && c.preparedByName && mayWithdrawPreparation(session.role, c.viewerPrepared) && (
                                           <ActionForm action={unprepareConfirmationAction} fields={{ confirmationId: c.id }}>
                                             <Button variant="secondary" size="sm">
                                               Withdraw preparation

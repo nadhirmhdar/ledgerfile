@@ -2,7 +2,7 @@ import { ActionForm } from "@/app/action-form";
 import { HelpHint } from "@/ui/help-hint";
 import { withdrawEqReviewAction } from "@/app/eq-review-actions";
 import { EqSettingForm, EqSignForm } from "@/app/eq-review-forms";
-import { eqSummary, eqWord, type EqReview } from "@/domain/eq-review";
+import { eqSummary, eqWord, mayActAsEqReviewer, type EqReview } from "@/domain/eq-review";
 import type { Role } from "@/domain/signoff";
 import { Badge } from "./badge";
 import { Button } from "./button";
@@ -16,6 +16,7 @@ export function EqReviewSection({
   engagementId,
   review,
   userId,
+  role,
   canSet,
   open,
   people,
@@ -24,6 +25,7 @@ export function EqReviewSection({
   engagementId: string;
   review: EqReview;
   userId: string;
+  role: Role;
   /** A partner or administrator, on an engagement that is open. */
   canSet: boolean;
   open: boolean;
@@ -31,6 +33,8 @@ export function EqReviewSection({
   teamIds: string[];
 }) {
   const named = open && review.required && review.reviewer?.id === userId;
+  // The page only has a session for an active person, so they are active here; the server reads it again.
+  const may = named && mayActAsEqReviewer({ review, userId, role, active: true });
   return (
     <Section
       title="Quality review" hint={<HelpHint term="engagement-quality-review" />}
@@ -42,12 +46,13 @@ export function EqReviewSection({
         </p>
         {review.required && review.reviewerOnTeam && <p className="text-sm text-danger-strong">{review.reviewer?.name} is now on the engagement team, so cannot be its EQ reviewer. Choose another person.</p>}
         {review.signed?.note && <p className="whitespace-pre-line text-sm text-ink-muted">Note from {review.signed.by}: {review.signed.note}</p>}
-        {named && !review.signed && (
+        {named && !may && <p className="text-sm text-ink-muted">You are the named quality reviewer here, but your role no longer allows signing. A firm administrator can change your role, or a partner can choose another reviewer.</p>}
+        {may && !review.signed && (
           <div className="rounded-lg border border-border bg-surface p-4 shadow-card sm:p-6">
             <EqSignForm engagementId={engagementId} />
           </div>
         )}
-        {named && review.signed && (
+        {may && review.signed && (
           <ActionForm action={withdrawEqReviewAction} fields={{ engagementId }}>
             <Button variant="secondary">Withdraw my sign-off</Button>
           </ActionForm>

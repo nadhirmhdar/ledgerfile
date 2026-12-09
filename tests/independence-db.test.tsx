@@ -223,7 +223,7 @@ describe("the section", () => {
     await confirm(prep, id, "planning", { outcome: "threats_noted", threats: "Invented threat.", safeguards: "Invented safeguard." });
     await conclude(partner, id, "planning", "met", "Invented conclusion note.");
     const data = await state(id);
-    const render = (userId: string, open = true) => renderToStaticMarkup(<IndependenceSection engagementId={id} data={data} userId={userId} open={open} />);
+    const render = (userId: string, open = true) => renderToStaticMarkup(<IndependenceSection engagementId={id} data={data} userId={userId} role="partner" open={open} />);
     const mine = render(prep.userId);
     expect(mine).toContain("Independence");
     expect(mine).toContain("Pru Preparer");

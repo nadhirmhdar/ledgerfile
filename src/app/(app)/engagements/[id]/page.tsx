@@ -120,7 +120,7 @@ export default async function EngagementHome({ params }: { params: Promise<{ id:
 
         <TeamSummaryCard engagementId={id} summary={teamSummary({ team, areaCount: areaAssignments.length, eq, userId: session.userId, open: engagement.status === "open", today: todayIso() })} />
 
-        <IndependenceSection engagementId={id} data={independence} userId={session.userId} open={engagement.status === "open"} />
+        <IndependenceSection engagementId={id} data={independence} userId={session.userId} role={session.role} open={engagement.status === "open"} />
 
         {!model.locked && model.toDo.length > 0 && (
           <Section

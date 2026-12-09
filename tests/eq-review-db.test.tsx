@@ -240,8 +240,8 @@ describe("the words and the section", () => {
   ];
   const off = { required: false, reviewer: null, reviewerOnTeam: false, signed: null };
   const waiting = { required: true, reviewer: { id: eqr.userId, name: "Eli Reviewer" }, reviewerOnTeam: false, signed: null };
-  const render = (r: Parameters<typeof eqSummary>[0], opts: { userId?: string; canSet?: boolean; open?: boolean; teamIds?: string[] } = {}) =>
-    renderToStaticMarkup(<EqReviewSection engagementId="e" review={r} userId={opts.userId ?? prep.userId} canSet={opts.canSet ?? false} open={opts.open ?? true} people={people} teamIds={opts.teamIds ?? []} />);
+  const render = (r: Parameters<typeof eqSummary>[0], opts: { userId?: string; role?: repo.Session["role"]; canSet?: boolean; open?: boolean; teamIds?: string[] } = {}) =>
+    renderToStaticMarkup(<EqReviewSection engagementId="e" review={r} userId={opts.userId ?? prep.userId} role={opts.role ?? "reviewer"} canSet={opts.canSet ?? false} open={opts.open ?? true} people={people} teamIds={opts.teamIds ?? []} />);
 
   it("says off, or on with the reviewer and whether signed", () => {
     expect(eqSummary(off)).toBe("Engagement quality review: off");

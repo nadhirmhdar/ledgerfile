@@ -209,8 +209,7 @@ export function nextAction(
 }
 
 /**
- * Whether this viewer is offered "Withdraw preparation". The server lets the person who prepared it, or any reviewer or partner. The page knows
- * only whether the viewer worked on the confirmation (the preparer or a later contributor), so this shows it to every reviewer and to everyone
- * who worked on it: never hidden from someone the server accepts, and hidden from the people who certainly did not prepare it.
+ * Whether this viewer is offered "Withdraw preparation": exactly the server's rule in unprepareConfirmation, which accepts the person who prepared it
+ * or any reviewer or partner. A contributor who did not prepare it is refused there, so is not offered it here.
  */
-export const mayWithdrawPreparation = (role: Role, viewerWorkedOnIt: boolean): boolean => canReview(role) || viewerWorkedOnIt;
+export const mayWithdrawPreparation = (role: Role, viewerPrepared: boolean): boolean => canReview(role) || viewerPrepared;

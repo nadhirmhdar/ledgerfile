@@ -68,6 +68,8 @@ export interface ConfirmationView {
   selfReviewed: boolean;
   /** The person asking is among those who worked on it, so the server will not let them review it unless the firm may self-review. False when no viewer was given. */
   viewerWorkedOnIt: boolean;
+  /** The person asking is the one who prepared it (not just a contributor): the only non-reviewer the server lets withdraw the preparation. False when no viewer was given. */
+  viewerPrepared: boolean;
   state: ConfirmationState;
   files: ConfirmationFile[];
 }
@@ -187,6 +189,7 @@ export async function listConfirmations(tx: Tx, engagementId: string, viewerId?:
       selfReviewed: !!r.reviewedBy && workedBy(r).includes(r.reviewedBy),
       // The same list assertMayReview is given on review, so the page and the server cannot disagree.
       viewerWorkedOnIt: !!viewerId && workedBy(r).includes(viewerId),
+      viewerPrepared: !!viewerId && r.preparedBy === viewerId,
       state: confirmationState({ sentOn: r.sentOn, reply: r.reply, prepared: r.preparedBy !== null, reviewed: r.reviewedBy !== null }),
       files: files.get(r.id) ?? [],
     }))
