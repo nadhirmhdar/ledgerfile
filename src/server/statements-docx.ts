@@ -1,4 +1,5 @@
 import { AlignmentType, BorderStyle, Document, Header, HeadingLevel, ImageRun, Packer, PageBreak, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
+import { textRuns } from "./docx-text";
 import { fitLogo, type LogoImage } from "../domain/branding";
 import { statementsDocument, type FigureKind, type FigureRow, type StatementBlock, type StatementsDocumentInput } from "../domain/statements-document";
 
@@ -20,7 +21,7 @@ function cell(text: string, widthPct: number, opts: { right?: boolean; bold?: bo
       new Paragraph({
         alignment: opts.right ? AlignmentType.RIGHT : AlignmentType.LEFT,
         spacing: { before: 40, after: 40 },
-        children: [new TextRun({ text, bold: opts.bold, size: 20 })],
+        children: textRuns(text, { bold: opts.bold, size: 20 }),
       }),
     ],
   });
@@ -39,11 +40,11 @@ function row(r: FigureRow, labelPct: number): TableRow {
 function render(b: StatementBlock): (Paragraph | Table)[] {
   switch (b.kind) {
     case "title":
-      return [new Paragraph({ text: b.text, heading: HeadingLevel.HEADING_1, spacing: { after: 40 } })];
+      return [new Paragraph({ children: textRuns(b.text), heading: HeadingLevel.HEADING_1, spacing: { after: 40 } })];
     case "heading":
-      return [new Paragraph({ text: b.text, heading: b.level === 3 ? HeadingLevel.HEADING_3 : HeadingLevel.HEADING_2, spacing: { before: 240, after: 80 } })];
+      return [new Paragraph({ children: textRuns(b.text), heading: b.level === 3 ? HeadingLevel.HEADING_3 : HeadingLevel.HEADING_2, spacing: { before: 240, after: 80 } })];
     case "para":
-      return [new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: b.text, size: 20, italics: b.italics, bold: b.bold })] })];
+      return [new Paragraph({ spacing: { after: 120 }, children: textRuns(b.text, { size: 20, italics: b.italics, bold: b.bold }) })];
     case "figures":
       return [
         new Table({
@@ -64,7 +65,7 @@ function brandHeader(brand: NonNullable<DocxInput["brand"]>): Header {
     const size = fitLogo(brand.logo, 80, 26);
     runs.push(new ImageRun({ type: brand.logo.contentType === "image/png" ? "png" : "jpg", data: brand.logo.data, transformation: { width: Math.round(size.width), height: Math.round(size.height) }, altText: { name: "Firm logo", description: "Firm logo", title: "Firm logo" } }), new TextRun({ text: "\t", size: 18 }));
   }
-  runs.push(new TextRun({ text: brand.firmName, size: 18, color: "555555" }));
+  runs.push(...textRuns(brand.firmName, { size: 18, color: "555555" }));
   return new Header({ children: [new Paragraph({ alignment: brand.logo ? AlignmentType.LEFT : AlignmentType.RIGHT, tabStops: brand.logo ? [{ type: "right", position: 9000 }] : undefined, spacing: { after: 120 }, children: runs })] });
 }
 

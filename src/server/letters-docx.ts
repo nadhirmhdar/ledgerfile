@@ -1,5 +1,6 @@
-import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
+import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, WidthType } from "docx";
 import type { Block } from "../domain/letters";
+import { textRuns } from "./docx-text";
 import { fitLogo, type LogoImage } from "../domain/branding";
 
 const SIZE = 21;
@@ -14,7 +15,7 @@ function cell(text: string, widthPct: number, opts: { right?: boolean; bold?: bo
       new Paragraph({
         alignment: opts.right ? AlignmentType.RIGHT : AlignmentType.LEFT,
         spacing: { before: 40, after: 40 },
-        children: [new TextRun({ text, bold: opts.bold, size: SIZE })],
+        children: textRuns(text, { bold: opts.bold, size: SIZE }),
       }),
     ],
   });
@@ -23,21 +24,21 @@ function cell(text: string, widthPct: number, opts: { right?: boolean; bold?: bo
 function render(block: Block, notice: boolean): (Paragraph | Table)[] {
   switch (block.kind) {
     case "heading":
-      return [new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 100 }, children: [new TextRun({ text: block.text, bold: true, size: 24, color: "000000" })] })];
+      return [new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 100 }, children: textRuns(block.text, { bold: true, size: 24, color: "000000" }) })];
     case "para":
       // Bracketed paragraphs at the top are notices to the firm, not part of the letter.
-      return [new Paragraph({ spacing: { after: 140 }, children: [new TextRun({ text: block.text, size: SIZE, italics: notice, bold: notice })] })];
+      return [new Paragraph({ spacing: { after: 140 }, children: textRuns(block.text, { size: SIZE, italics: notice, bold: notice }) })];
     case "bullet": {
       const left = block.level === 2 ? 1080 : 540;
-      return [new Paragraph({ spacing: { after: 80 }, indent: { left, hanging: 270 }, children: [new TextRun({ text: `•\t${block.text}`, size: SIZE })] })];
+      return [new Paragraph({ spacing: { after: 80 }, indent: { left, hanging: 270 }, children: textRuns(`•\t${block.text}`, { size: SIZE }) })];
     }
     case "numbered": {
       const dot = block.text.indexOf(". ");
       const text = dot > 0 ? `${block.text.slice(0, dot + 1)}\t${block.text.slice(dot + 2)}` : block.text;
-      return [new Paragraph({ spacing: { after: 120 }, indent: { left: 540, hanging: 540 }, children: [new TextRun({ text, size: SIZE })] })];
+      return [new Paragraph({ spacing: { after: 120 }, indent: { left: 540, hanging: 540 }, children: textRuns(text, { size: SIZE }) })];
     }
     case "signature":
-      return block.lines.map((line) => new Paragraph({ spacing: { before: 200, after: 60 }, children: [new TextRun({ text: line, size: SIZE })] }));
+      return block.lines.map((line) => new Paragraph({ spacing: { before: 200, after: 60 }, children: textRuns(line, { size: SIZE }) }));
     case "table": {
       const widths = block.header.map((_, i) => (i === 0 ? 100 - 30 * (block.header.length - 1) : 30));
       return [
