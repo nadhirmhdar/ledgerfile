@@ -1,7 +1,7 @@
 import type { Tx } from "./db";
 import type { Session } from "./repo";
 import { areaCodesInScope, PROCEDURE_AWAITING_REVIEW } from "./audit";
-import { CHECKLIST_BY_CODE } from "../domain/audit";
+import { CHECKLIST_BY_CODE, countsTowardWork } from "../domain/audit";
 import { GROUP_BY_CODE } from "../domain/groups";
 import { effectiveTeam } from "../domain/area-assignments";
 import { listApprovals } from "./partner-approvals";
@@ -98,7 +98,7 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
   const areaWork = [...procedures.rows.filter((p) => !CHECKLIST_BY_CODE.has(p.areaCode) && (p.open > 0 || p.awaiting > 0)), ...schedules.rows];
   const scopes = new Map<string, Set<string>>();
   for (const id of new Set(areaWork.map((r) => r.engagementId))) scopes.set(id, await areaCodesInScope(tx, id));
-  const inScope = (r: { engagementId: string; areaCode: string }) => !!scopes.get(r.engagementId)?.has(r.areaCode);
+  const inScope = (r: { engagementId: string; areaCode: string }) => countsTowardWork(r.areaCode, scopes.get(r.engagementId) ?? new Set());
   const confirmedStages = new Map(ownIndependence.rows.map((r) => [r.engagementId, r.stages]));
 
   const by = <T extends { engagementId: string }>(rows: T[]) => {

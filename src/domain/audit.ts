@@ -120,6 +120,12 @@ export const CHECKLISTS: Checklist[] = (library.checklists as Checklist[])
 export const needsPartner = (evidence: string) => /^Partner sign-off/i.test(evidence);
 export const CHECKLIST_BY_CODE = new Map(CHECKLISTS.map((c) => [c.code, c]));
 
+/**
+ * Whether the procedures and test schedules of this area code are work to be done: an area counts while it is in scope on this year's trial balance, and a
+ * checklist always counts. One rule for the lock check and for My work. The rows of an area that has dropped out stay in the file and count again if it returns.
+ */
+export const countsTowardWork = (areaCode: string, inScope: ReadonlySet<string>): boolean => CHECKLIST_BY_CODE.has(areaCode) || inScope.has(areaCode);
+
 /** The areas an engagement must cover, given which groups have a balance in either year. */
 export function areasInScope(usedGroups: Set<string>, areas: Area[] = AREAS): Area[] {
   return areas.filter((a) => a.always || a.groups.some((g) => usedGroups.has(g)));
