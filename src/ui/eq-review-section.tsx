@@ -47,7 +47,7 @@ export function EqReviewSection({
         {review.required && review.reviewerOnTeam && <p className="text-sm text-danger-strong">{review.reviewer?.name} is now on the engagement team, so cannot be its EQ reviewer. Choose another person.</p>}
         {review.signed?.note && <p className="whitespace-pre-line text-sm text-ink-muted">Note from {review.signed.by}: {review.signed.note}</p>}
         {named && !may && <p className="text-sm text-ink-muted">You are the named quality reviewer here, but your role no longer allows signing. A firm administrator can change your role, or a partner can choose another reviewer.</p>}
-        {may && !review.signed && (
+        {may && !review.signed && !review.reviewerOnTeam && (
           <div className="rounded-lg border border-border bg-surface p-4 shadow-card sm:p-6">
             <EqSignForm engagementId={engagementId} />
           </div>

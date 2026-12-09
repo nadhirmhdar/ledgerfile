@@ -72,7 +72,7 @@ export default async function TeamAndSettingsPage({ params }: { params: Promise<
           <Section
             id="remove-engagement"
             title="Remove this engagement"
-            description={`${removal.sample ? "This is the sample. Any practice sign-offs, approvals and reviews on it are deleted with it. " : "For an engagement added by mistake, or the sample. "}Everything in it is removed for good; the firm's audit log keeps a record. Locked and archived files cannot be removed here.`}
+            description={`${removal.sample ? "This is the sample. Any practice sign-offs, approvals and reviews on it are deleted with it. " : "For an engagement added by mistake. "}Everything in it is removed for good; the firm's audit log keeps a record. Locked and archived files cannot be removed here.`}
           >
             {removal.blocker ? <Callout variant="info">{removal.blocker}</Callout> : <DiscardForm engagementId={id} clientName={engagement.clientName} />}
           </Section>
