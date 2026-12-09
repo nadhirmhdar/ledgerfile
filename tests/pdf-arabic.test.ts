@@ -272,12 +272,13 @@ describe("the app's own documents with Arabic names", () => {
     expect(stretches.map((d) => d.seen).join("")).not.toContain("?");
   });
 
-  it("keeps the Arabic text in the Word file, in typing order and without right-to-left marks", async () => {
+  it("keeps the Arabic text in the Word file in typing order, marks only the Arabic right-to-left, and sets no paragraph direction", async () => {
     const zip = await JSZip.loadAsync(await buildStatementsDocx(input));
     const xml = await zip.file("word/document.xml")!.async("string");
     expect(xml).toContain(input.clientName);
-    // Recorded as it is today: Word orders Arabic itself, and the file does not mark these runs right-to-left.
-    expect(xml).not.toMatch(/<w:(rtl|bidi)\b/);
+    // PR 100 recorded the state then; slice 23 marks only Arabic spans right-to-left, never a whole mixed run, and sets no paragraph bidi.
+    expect(xml).toContain("<w:rtl/>");
+    expect(xml).not.toMatch(/<w:bidi\b/);
   });
 });
 
