@@ -164,28 +164,38 @@ export async function getEngagement(tx: Tx, id: string): Promise<EngagementRow |
 
 export const DISCARD_REFUSAL = "Only a partner or the firm administrator can remove an engagement.";
 
-/** Why discard_engagement() would refuse this engagement, or null when it would remove it. Changes nothing. */
+/** The sample client's engagements go through their own function (practice sign-offs removed with them); every other engagement, through discard_engagement. The database checks the flag again. */
+async function removalFunction(tx: Tx, engagementId: string): Promise<"discard_sample_engagement" | "discard_engagement"> {
+  const { rows } = await tx.query<{ sample: boolean }>("select c.sample_added_at is not null as sample from engagements e join clients c on c.id = e.client_id where e.id = $1", [engagementId]);
+  return rows[0]?.sample ? "discard_sample_engagement" : "discard_engagement";
+}
+
+/** Why the removal function would refuse this engagement, or null when it would remove it. Changes nothing. */
 export async function discardBlocker(tx: Tx, engagementId: string): Promise<string | null> {
-  const { rows } = await tx.query<{ out: { blocker: string | null } }>("select discard_engagement($1, null) as out", [engagementId]);
+  const { rows } = await tx.query<{ out: { blocker: string | null } }>(`select ${await removalFunction(tx, engagementId)}($1, null) as out`, [engagementId]);
   return rows[0].out.blocker;
 }
 
-/** Remove an open engagement with nothing signed off, approved or performed and no stored files. The database re-checks everything; one audit entry stays. */
+/** Remove an open engagement with nothing signed off, approved or performed and no stored files; for the sample, practice sign-offs go with it. The database re-checks everything; one audit entry stays. */
 export async function discardEngagement(tx: Tx, s: Session, engagementId: string, confirmedName: string) {
   if (!canLock(s.role)) throw new Error(DISCARD_REFUSAL);
   const engagement = await getEngagement(tx, engagementId);
   if (!engagement) throw new Error("Engagement not found.");
   let counts: Record<string, number>;
+  let sample: { sample: true; acceptanceApproved: boolean; planningApproved: boolean; eqSigned: boolean } | undefined;
   try {
-    const { rows } = await tx.query<{ out: { counts: Record<string, number> } }>("select discard_engagement($1, $2) as out", [engagementId, confirmedName]);
+    const fn = await removalFunction(tx, engagementId);
+    const { rows } = await tx.query<{ out: { counts: Record<string, number>; acceptanceApproved?: boolean; planningApproved?: boolean; eqSigned?: boolean } }>(`select ${fn}($1, $2) as out`, [engagementId, confirmedName]);
+    const { acceptanceApproved, planningApproved, eqSigned } = rows[0].out;
     counts = rows[0].out.counts;
+    if (fn === "discard_sample_engagement") sample = { sample: true, acceptanceApproved: !!acceptanceApproved, planningApproved: !!planningApproved, eqSigned: !!eqSigned };
   } catch (e) {
     // The function's own refusals are written for the person; any other database error is not.
     if (e instanceof Error && (e as { code?: string }).code === "P0001") throw new Error(e.message);
     throw e;
   }
   const { clientId, clientName, periodStart, periodEnd } = engagement;
-  await audit(tx, s, "discard", "engagement", engagementId, { clientName, periodStart, periodEnd, counts });
+  await audit(tx, s, "discard", "engagement", engagementId, { clientName, periodStart, periodEnd, counts, ...sample });
   return { clientId, periodStart, periodEnd, counts };
 }
 

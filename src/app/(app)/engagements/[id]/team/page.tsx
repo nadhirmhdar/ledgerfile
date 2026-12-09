@@ -8,6 +8,7 @@ import { getEqReview } from "@/server/eq-review";
 import { todayIso } from "@/domain/client-requests";
 import { canLock } from "@/domain/signoff";
 import { DiscardForm } from "@/app/discard-form";
+import { isSampleEngagement } from "@/server/first-run";
 import { EqReviewSection } from "@/ui/eq-review-section";
 import { Callout } from "@/ui/feedback";
 import { EngagementFacts, PageHeader, Section } from "@/ui/layout";
@@ -36,7 +37,7 @@ export default async function TeamAndSettingsPage({ params }: { params: Promise<
       areaAssignments: [...(await listAreaAssignments(tx, id)).values()],
       eq: await getEqReview(tx, id),
       // Only asked for someone who could act on it; the function itself is the authority.
-      removal: canLock(session.role) && engagement.status === "open" && engagement.archivedAt === null ? { blocker: await repo.discardBlocker(tx, id) } : null,
+      removal: canLock(session.role) && engagement.status === "open" && engagement.archivedAt === null ? { blocker: await repo.discardBlocker(tx, id), sample: await isSampleEngagement(tx, id) } : null,
     };
   });
   if (!data) notFound();
@@ -70,7 +71,7 @@ export default async function TeamAndSettingsPage({ params }: { params: Promise<
           <Section
             id="remove-engagement"
             title="Remove this engagement"
-            description="For an engagement added by mistake, or the sample. Everything in it is removed for good; the firm's audit log keeps a record. Locked and archived files cannot be removed here."
+            description={`${removal.sample ? "This is the sample. Any practice sign-offs, approvals and reviews on it are deleted with it. " : "For an engagement added by mistake, or the sample. "}Everything in it is removed for good; the firm's audit log keeps a record. Locked and archived files cannot be removed here.`}
           >
             {removal.blocker ? <Callout variant="info">{removal.blocker}</Callout> : <DiscardForm engagementId={id} clientName={engagement.clientName} />}
           </Section>
