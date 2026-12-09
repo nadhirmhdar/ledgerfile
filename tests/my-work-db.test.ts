@@ -55,7 +55,7 @@ async function newEngagement(name: string, team: { preparer?: repo.Session; revi
   return id;
 }
 
-async function schedule(id: string, ref: string, state: "unprepared" | "prepared" | "reviewed", area = "C5") {
+async function schedule(id: string, ref: string, state: "unprepared" | "prepared" | "reviewed", area = "C6") {
   const prepared = state !== "unprepared";
   await db.query(
     `insert into test_schedules (firm_id, engagement_id, area_code, seq, reference, title, conclusion, prepared_by, prepared_at, reviewed_by, reviewed_at, created_by)
@@ -98,10 +98,10 @@ beforeAll(async () => {
 
   busy = await newEngagement("Busy Trading LLC", { preparer: prep, reviewer: rev, partner, due: days(10) });
   await finishProcedures(busy, 3);
-  await schedule(busy, "C5-1", "unprepared");
-  await schedule(busy, "C5-2", "unprepared");
-  await schedule(busy, "C5-3", "prepared");
-  await schedule(busy, "C5-4", "reviewed");
+  await schedule(busy, "C6-1", "unprepared");
+  await schedule(busy, "C6-2", "unprepared");
+  await schedule(busy, "C6-3", "prepared");
+  await schedule(busy, "C6-4", "reviewed");
   await confirmation(busy, 1, "unprepared");
   await confirmation(busy, 2, "prepared");
   await confirmation(busy, 3, "prepared");
@@ -120,10 +120,10 @@ beforeAll(async () => {
 
   // Locked and archived engagements with the same people and work: nothing from them may appear.
   busyLock = await newEngagement("Locked Trading LLC", { preparer: prep, reviewer: rev, partner, due: days(5) });
-  await schedule(busyLock, "C5-1", "unprepared");
+  await schedule(busyLock, "C6-1", "unprepared");
   await finishProcedures(busyLock, 2);
   busyArchive = await newEngagement("Archived Trading LLC", { preparer: prep, reviewer: rev, partner, due: days(-5) });
-  await schedule(busyArchive, "C5-1", "unprepared");
+  await schedule(busyArchive, "C6-1", "unprepared");
   for (const id of [busyLock, busyArchive]) await db.query("update engagements set status = 'locked', locked_by = $2, locked_at = now() where id = $1", [id, partner.userId]);
   await db.query("update engagements set archived_at = now(), archived_by = $2 where id = $1", [busyArchive, partner.userId]);
 
@@ -135,7 +135,7 @@ beforeAll(async () => {
 
   // An engagement the preparer is not on, with open work in it.
   notOnIt = await newEngagement("Someone Elses Trading LLC", { preparer: prep2, due: days(2) });
-  await schedule(notOnIt, "C5-1", "unprepared");
+  await schedule(notOnIt, "C6-1", "unprepared");
 
   theirs = await as(outsider, async (tx) => repo.createEngagement(tx, outsider, await repo.createClient(tx, outsider, "Other Firm Trading LLC"), "2025-01-01", "2025-12-31"));
 });
@@ -150,7 +150,7 @@ describe("My work for a preparer", () => {
     const open = await scalar("select count(*)::int as n from audit_procedures where engagement_id = $1 and status = 'open'", [busy]);
     expect(open).toBeGreaterThan(0);
     expect((line(g, "prep-proc")?.count ?? 0) + (line(g, "prep-check")?.count ?? 0)).toBe(open);
-    expect(line(g, "prep-sched")).toMatchObject({ count: 2, kind: "prepare", href: `/engagements/${busy}/audit/C5` });
+    expect(line(g, "prep-sched")).toMatchObject({ count: 2, kind: "prepare", href: `/engagements/${busy}/audit/C6` });
     expect(line(g, "prep-conf")).toMatchObject({ count: 1, href: `/engagements/${busy}/audit/confirmations` });
     expect(line(g, "prep-points")).toMatchObject({ count: 1, label: "1 review point waiting for your response", href: `/engagements/${busy}/review` });
     expect(g.roles).toEqual(["Preparer"]);
@@ -164,9 +164,9 @@ describe("My work for a preparer", () => {
 
   it("links one schedule to its own page and a procedure line to its area", async () => {
     const one = await newEngagement("One Schedule LLC", { preparer: prep });
-    await schedule(one, "C5-1", "unprepared");
+    await schedule(one, "C6-1", "unprepared");
     const sid = (await db.query<{ id: string }>("select id from test_schedules where engagement_id = $1", [one])).rows[0].id;
-    expect(line(groupOf(await work(prep), one), "prep-sched")?.href).toBe(`/engagements/${one}/audit/C5/schedules/${sid}`);
+    expect(line(groupOf(await work(prep), one), "prep-sched")?.href).toBe(`/engagements/${one}/audit/C6/schedules/${sid}`);
   });
 });
 

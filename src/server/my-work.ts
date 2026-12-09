@@ -1,6 +1,6 @@
 import type { Tx } from "./db";
 import type { Session } from "./repo";
-import { PROCEDURE_AWAITING_REVIEW } from "./audit";
+import { areaCodesInScope, PROCEDURE_AWAITING_REVIEW } from "./audit";
 import { CHECKLIST_BY_CODE } from "../domain/audit";
 import { GROUP_BY_CODE } from "../domain/groups";
 import { effectiveTeam } from "../domain/area-assignments";
@@ -18,6 +18,9 @@ import { planningHref } from "../ui/planning-steps";
  * Assignment by area: for an audit area that has its own preparer (or reviewer), that person gets the area's preparer (or reviewer) work, in place of
  * the engagement's preparer (or reviewer). Areas without an override are exactly as before. Only the work grouped by area (procedures and test
  * schedules) follows the area; confirmations, review points, lead sheet sign-offs, the partner's items and the due date stay with the engagement's roles.
+ *
+ * An area's procedures and test schedules count only while the area is in scope (areaCodesInScope, as the next step counts them). The rows of an area
+ * that has dropped out stay in the file.
  *
  * Only open engagements count: a locked or archived file has nothing left to do. An engagement the person is not on appears only for a
  * review point they raised that has been answered.
@@ -91,6 +94,11 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
       [ids, s.userId],
     ),
   ]);
+  // The scope is read only for an engagement that has area work here.
+  const areaWork = [...procedures.rows.filter((p) => !CHECKLIST_BY_CODE.has(p.areaCode) && (p.open > 0 || p.awaiting > 0)), ...schedules.rows];
+  const scopes = new Map<string, Set<string>>();
+  for (const id of new Set(areaWork.map((r) => r.engagementId))) scopes.set(id, await areaCodesInScope(tx, id));
+  const inScope = (r: { engagementId: string; areaCode: string }) => !!scopes.get(r.engagementId)?.has(r.areaCode);
   const confirmedStages = new Map(ownIndependence.rows.map((r) => [r.engagementId, r.stages]));
 
   const by = <T extends { engagementId: string }>(rows: T[]) => {
@@ -99,7 +107,7 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
     return map;
   };
   const proc = by(procedures.rows);
-  const sched = by(schedules.rows);
+  const sched = by(schedules.rows.filter(inScope));
   const conf = by(confirmations.rows);
   const pts = by(points.rows);
   const sheets = by(signOffs.rows);
@@ -141,7 +149,7 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
 
     // The work grouped by area follows the area's own preparer where there is one.
     const open = myProcs.filter((p) => p.open > 0 && prepOf(p.areaCode) === s.userId);
-    const areaOpen = open.filter((p) => !isChecklist(p));
+    const areaOpen = open.filter((p) => !isChecklist(p) && inScope(p));
     const listOpen = open.filter(isChecklist);
     const nOpen = areaOpen.reduce((t, p) => t + p.open, 0);
     add({ slug: "prep-proc", kind: "prepare", label: `${count(nOpen, "procedure")} still open`, count: nOpen, href: where(areaOpen) });
@@ -159,7 +167,7 @@ export async function getMyWork(tx: Tx, s: Session, today: string): Promise<Work
 
     // The review of an area's work goes to the area's own reviewer where there is one, in place of the engagement's reviewer; the partner still sees all of it.
     const toReview = myProcs.filter((p) => p.awaiting > 0 && reviewsArea(p.areaCode));
-    const areaReview = toReview.filter((p) => !isChecklist(p));
+    const areaReview = toReview.filter((p) => !isChecklist(p) && inScope(p));
     const listReview = toReview.filter(isChecklist);
     const nReview = areaReview.reduce((t, p) => t + p.awaiting, 0);
     add({ slug: "rev-proc", kind: "review", label: `${count(nReview, "procedure")} done and not yet reviewed`, count: nReview, href: where(areaReview) });

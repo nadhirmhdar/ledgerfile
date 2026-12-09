@@ -161,10 +161,10 @@ describe("My work follows the area's own person", () => {
     const { id, areas } = await newEngagement({ preparer: prep, reviewer: rev, partner });
     const withWork = areas.filter((a) => a.open > 0);
     expect(withWork.length).toBeGreaterThanOrEqual(2);
-    const [x, y] = withWork;
+    const [x] = withWork;
     const total = withWork.reduce((t, a) => t + a.open, 0);
-    await schedule(id, x.code, "X-1", false);
-    await schedule(id, y.code, "Y-1", false);
+    await schedule(id, "C6", "X-1", false);
+    await schedule(id, "C12", "Y-1", false);
     // No overrides: the engagement preparer has everything, and nobody else is on the file.
     const before = groupOf(await work(prep), id);
     expect(line(before, "prep-check")?.count).toBe(total);
@@ -172,6 +172,7 @@ describe("My work follows the area's own person", () => {
     expect(groupOf(await work(prep2), id)).toBeUndefined();
 
     await setArea(partner, id, x.code, prep2.userId, null);
+    await setArea(partner, id, "C6", prep2.userId, null);
     const owner = groupOf(await work(prep2), id);
     expect(line(owner, "prep-check")?.count).toBe(x.open);
     expect(line(owner, "prep-check")?.href).toBe(`/engagements/${id}/audit/${x.code}`);
@@ -183,6 +184,7 @@ describe("My work follows the area's own person", () => {
     expect(line(rest, "prep-sched")?.count).toBe(1);
     // Clearing it puts everything back.
     await setArea(partner, id, x.code, null, null);
+    await setArea(partner, id, "C6", null, null);
     expect(groupOf(await work(prep2), id)).toBeUndefined();
     expect(line(groupOf(await work(prep), id), "prep-check")?.count).toBe(total);
   });
@@ -193,8 +195,8 @@ describe("My work follows the area's own person", () => {
     const [x, y] = withWork;
     await finishArea(id, x.code);
     await finishArea(id, y.code);
-    await schedule(id, x.code, "X-1", true);
-    await schedule(id, y.code, "Y-1", true);
+    await schedule(id, "C6", "X-1", true);
+    await schedule(id, "C12", "Y-1", true);
     const count = async (code: string) => (await db.query<{ n: number }>("select count(*)::int as n from audit_procedures where engagement_id = $1 and area_code = $2 and status = 'done' and reviewed_by is null", [id, code])).rows[0].n;
     const nx = await count(x.code);
     const ny = await count(y.code);
@@ -203,6 +205,7 @@ describe("My work follows the area's own person", () => {
     const everything = line(groupOf(await work(rev), id), "rev-check")!.count;
 
     await setArea(partner, id, x.code, null, rev2.userId);
+    await setArea(partner, id, "C6", null, rev2.userId);
     const owner = groupOf(await work(rev2), id);
     expect(line(owner, "rev-check")?.count).toBe(nx);
     expect(line(owner, "rev-sched")?.count).toBe(1);
@@ -220,7 +223,7 @@ describe("My work follows the area's own person", () => {
 
   it("with no overrides a person's work is exactly what it was (the area table is empty)", async () => {
     const { id } = await newEngagement({ preparer: prep, reviewer: rev, partner });
-    await schedule(id, "C5", "Z-1", false);
+    await schedule(id, "C6", "Z-1", false);
     const groups = await work(prep);
     expect(line(groupOf(groups, id), "prep-sched")?.count).toBe(1);
     expect((await db.query("select 1 from engagement_area_assignments where engagement_id = $1", [id])).rows).toHaveLength(0);
